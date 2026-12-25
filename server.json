@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.chenhunghan/fi-kids-activities-mcp-app",
+  "title": "Things to do with children in Helsinki, Espoo and Vantaa (unofficial, self-hosted)",
+  "description": "Unofficial: events, workshops and shows for children in Helsinki, Espoo and Vantaa. You run it.",
+  "repository": {
+    "url": "https://github.com/chenhunghan/fi-kids-activities-mcp-app",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/chenhunghan/fi-kids-activities-mcp-app#readme",
+  "version": "0.0.0"
+}

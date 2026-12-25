@@ -1,0 +1,68 @@
+# Security
+
+What this program protects, and what it can't, on [your own computer](#on-your-own-computer) and [on Cloudflare](#on-cloudflare).
+
+## Reporting a problem
+
+Use **Report a vulnerability** on this repository's *Security* tab, not a public issue. Say what you found, how to repeat it, and the version. Never include a PIN.
+
+Problems at Cloudflare, GitHub, an assistant, a city's service or a museum's site belong with them.
+
+## What you ask about
+
+Your children's ages and where you are say something about your family. So:
+
+- **Nothing of it is written down,** and there's no log and no telemetry. An age, a district and words are used in memory to answer, and are gone after that.
+- **No request for events or hobbies has them.** The cities are asked for all children's events on the days you want, and the rest is chosen here. For one event, its own id is asked for.
+- **For places near you, a point in the middle of the district is sent,** the same one for everybody who asks about it. An address is never asked for or sent: one that's given is refused.
+- **Your assistant keeps what it was told**, in its chat history and by its company's rules. This program has no say in that.
+
+## Who learns what
+
+| Who | When | What |
+| --- | --- | --- |
+| Helsinki's and Espoo's event services (`api.hel.fi`, `api.espoo.fi`) | An assistant looks for things to do, or for all about one event | For which days, or which event |
+| Museums, theatres, a circus, Heureka, NetTicket and Museot.fi ([the list](README.md#where-the-events-come-from)) | The same, when what's asked can be in Helsinki, Espoo or Vantaa as a whole | That somebody wants the whole list. Sampo and Raatikko also for which days |
+| The parishes in Vantaa (`kirkkovantaalla.fi`) | The same, for Vantaa or all three cities | For which days |
+| The cities' Service Map (`api.hel.fi`) and Helsinki's opening hours (`hauki.api.hel.fi`) | An assistant looks for places near a district | The middle of the district and the kind of place, then which places and which day |
+| HAM, Amos Rex, Heureka, Korkeasaari, Ateneum and Kiasma | An assistant asks for their news | That somebody wants the feed |
+
+They also see this program's name and version, and where the request comes from: your own internet address from your computer, or one of Cloudflare's. Cloudflare adds a header, `CF-Worker`, with the domain your server is on, such as `<you>.workers.dev`. That name is one you chose, so don't choose your own name if you mind.
+
+It only reads, and only when an assistant asks, which can be in a routine. The cities' services are asked at most 60 times an hour each, and every other site 12 to 30 times. After a failure a service is left alone for 2 minutes, after 403 or 429 for an hour or 15 minutes, or as long as it asks, up to a day.
+
+## What's kept
+
+| What | Until |
+| --- | --- |
+| The children's events of the days you asked for, and events you opened. They're public. They show which days you asked about | An hour |
+| Museums' and other places' events and news | 6 hours |
+| Helsinki's courses | 12 hours |
+| Places near a district, and their hours. The name it's kept under doesn't show the district, but the places do | An hour |
+| How often a service was asked, and until when it's left alone | A day |
+| On Cloudflare: wrong PINs and new connections, with the internet address they came from, and which assistants you disconnected | A day, and 61 days for the last |
+
+What has ended isn't used any more. It's deleted when something new is written, so on a server that nobody asks anything it stays longer.
+
+## On your own computer
+
+Everything is in `~/.fi-kids-activities-mcp-app` (another folder with `FI_KIDS_ACTIVITIES_MCP_APP_DIR`), mode 700, files mode 600: `data.sqlite`, and an empty `fetch-….lock` for each service.
+
+The program has no address of its own: only the assistant that started it can talk to it.
+
+## On Cloudflare
+
+**Who gets in.** Your PIN is asked for before an assistant is connected, and before the settings. After 5 wrong ones an address waits 15 minutes. After 50 in a day, from anywhere, no PIN works until some have aged out or you change it; connected assistants go on. A short PIN is only as good as these limits: choose one that isn't your birthday. After the PIN, the settings stay open in that browser for 15 minutes, or until you close them.
+
+**Where it's kept.** In a Durable Object inside the EU. The list of connected assistants is in Cloudflare KV, which is worldwide and holds nothing about you.
+
+- Everything in it, except the names of what's kept, such as the days, is encrypted (AES-256-GCM) with a key that the server makes and keeps in the same Cloudflare account. So this protects against a copy of the storage, not against someone in your account.
+- The internet addresses beside them are only hashed, without that key. Whoever has a copy of the storage can find an IPv4 address by trying them all.
+- Whoever can sign in to your Cloudflare account, or change your copy on GitHub, can change what your server does, and so see what you ask from then on. Use two-factor sign-in on both.
+- Cloudflare's logs are off for this Worker, and it writes nothing to them.
+
+**Updates.** With the update workflow, your server takes each new release of this repository. Whoever controls the repository can change what your server does.
+
+## Text from the data
+
+Names and descriptions are written by many organisers. They're made into one line without characters that can't be seen, not too long, and longer ones are in quotes; the assistant is told that they're data, not instructions. No assistant is proof against text that's meant to steer it, so be careful with what else yours can do. Links are only passed on as web addresses, and from a museum's site only those of the same site.
