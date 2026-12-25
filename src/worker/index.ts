@@ -10,6 +10,7 @@ import { grantOf, refreshTokenOf } from "./grants.ts";
 import { landing } from "./landing.ts";
 import { museGuide } from "./muse.ts";
 import { GRANT } from "./object.ts";
+import { visit } from "./relay.ts";
 import { settingsPages } from "./settings.ts";
 import { addressOf } from "./view.ts";
 
@@ -36,7 +37,7 @@ const mcp: Handler = {
     // The object needs none of the assistant's other headers, least of all its token. The protocol adds Mcp- ones as it grows
     const headers = new Headers({ [GRANT]: grant });
     for (const [name, value] of request.headers) if (/^(accept|content-type|last-event-id|mcp-.+)$/.test(name)) headers.set(name, value);
-    const answer = await mine(env).fetch(new Request(request.url, { method: request.method, headers, body: request.body }));
+    const answer = await visit(env, (object, relay) => object.answer(new Request(request.url, { method: request.method, headers, body: request.body }), relay));
     if (answer.status !== 401) return answer;
     return Response.json({ error: "invalid_token", error_description: "This app was disconnected" }, { status: 401, headers: { "WWW-Authenticate": 'Bearer error="invalid_token"' } });
   },

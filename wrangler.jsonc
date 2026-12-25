@@ -11,7 +11,10 @@
   "rules": [{ "type": "Text", "globs": ["**/*.yml"], "fallthrough": true }],
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  // In the EU (src/worker/env.ts), and the requests for the events leave from there too
+  // Requests for the events leave from Finland: this runs the fetch handler near
+  // Google's Hamina region, which Cloudflare serves from Helsinki
+  "placement": { "mode": "targeted", "region": "gcp:europe-north1" },
+  // In the EU (src/worker/env.ts)
   "durable_objects": { "bindings": [{ "name": "ACTIVITIES", "class_name": "Activities" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Activities"] }],
   // The connected assistants. No id: Cloudflare makes one on the first deploy

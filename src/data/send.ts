@@ -20,12 +20,20 @@ export type Send = (url: string, limits: Limits) => Promise<Answer>;
 /** Nothing came back that could be read to its end */
 export class NoAnswer extends Error {}
 
-export const send: Send = async (url, { ms, bytes }) => {
+/** Asks, and has the answer as soon as it begins. */
+export const begin = (url: string, signal: AbortSignal): Promise<Response> => fetch(url, { headers: { Accept: "*/*", "User-Agent": USER_AGENT }, redirect: "manual", signal });
+
+/** Reads the answer that `ask` brings to its end, within the limits. */
+export async function read({ ms, bytes }: Limits, ask: (signal: AbortSignal) => Promise<Response | undefined>): Promise<Answer> {
   // Not AbortSignal.timeout(): on Cloudflare that keeps the object awake for all this time, also after the answer
   const late = new AbortController();
-  const timer = setTimeout(() => late.abort(), ms);
-  try {
-    const res = await fetch(url, { headers: { Accept: "*/*", "User-Agent": USER_AGENT }, redirect: "manual", signal: late.signal });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLate = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new NoAnswer()), ms);
+  });
+  const whole = async (): Promise<Answer> => {
+    const res = await ask(late.signal);
+    if (!res) throw new NoAnswer();
     const decoder = new TextDecoder();
     let body = "";
     let size = 0;
@@ -34,13 +42,19 @@ export const send: Send = async (url, { ms, bytes }) => {
       body += decoder.decode(chunk, { stream: true });
     }
     return { status: res.status, headers: Object.fromEntries(res.headers), body: body + decoder.decode() };
+  };
+  try {
+    // One that comes by way of the Worker's handler doesn't hear the signal
+    return await Promise.race([whole(), tooLate]);
   } catch {
     throw new NoAnswer();
   } finally {
     clearTimeout(timer);
     late.abort();
   }
-};
+}
+
+export const send: Send = (url, limits) => read(limits, (signal) => begin(url, signal));
 
 const MINUTE = 60_000;
 /** How long a host is left alone after a no, unless it asks for longer */
