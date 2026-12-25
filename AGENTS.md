@@ -60,5 +60,6 @@ The rest follows by itself: areas, ages, one line for each event, the same event
 - Each rule has a test that fails without it.
 - Pages: one question, few words, English and Finnish, WCAG 2.2 AA.
 - A pressed button says that its answer is on its way (`BUSY_SCRIPT` in `src/worker/html.ts`, on every page with a form). Every form must work without the script.
+- `server.json` is the entry in the official MCP registry. The job `registry` in the release workflow sends it at each release (GitHub's sign-in, no token). It leads only to the README, and an entry can't be erased.
 - Exact versions in package.json, the newest MCP SDK, few packages.
 - Comments only for a why that isn't obvious. Conventional commits: release-please makes the releases from them.

@@ -1,6 +1,6 @@
 /**
  * Hobbies: Helsinki's courses, which are entries of their own kind in its event service. One is a
- * whole season. Espoo's are among its events, each session with its own time.
+ * whole season, or now and then a single day. Espoo's are among its events, each session with its own time.
  */
 import { cut } from "../text.ts";
 import { addDays, type Day } from "../when.ts";
@@ -15,7 +15,7 @@ export interface Course {
   place: string;
   city: string;
   areas: string[];
-  /** Of the whole season */
+  /** Of the whole season. The same day twice for a single day; no last one when the data gives no end */
   first: Day;
   last?: Day;
   /** Of its first session */

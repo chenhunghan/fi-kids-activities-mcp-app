@@ -118,7 +118,7 @@ Seen on 25 December 2026, two or three requests each, and once more through the 
 
 ## Hobbies
 
-- **Helsinki:** the same service with `event_type=Course`. Without it no course is given, and nothing tells (seen). With `keyword=yso:p4354&super_event=none&sort=-start_time`, 60 days: 767 courses, 100 a page, 726 kB and 2 to 4 seconds each (seen). One entry is a season. Ages are often real; the city's swimming schools have them only in the name, "5–6-vuotiaat". `registration` was empty in all, so nothing says whether there's room. A sign-up date can be a year old (seen).
+- **Helsinki:** the same service with `event_type=Course`. Without it no course is given, and nothing tells (seen). With `keyword=yso:p4354&super_event=none&sort=-start_time`, 60 days: 767 courses, 100 a page, 726 kB and 2 to 4 seconds each (seen). One entry is a season, but not always: 22 of 765 last a single day, such as workshops and days at a farm (seen, 25 December 2026). Ages are often real; the city's swimming schools have them only in the name, "5–6-vuotiaat". `registration` was empty in all, so nothing says whether there's room. A sign-up date can be a year old (seen).
 - **Espoo:** among its events, those whose `hobby_categories` isn't empty. Each is a single session or a season. No filter for them was found. Those only for young people (`espoo:a3`) aren't asked for.
 - **Vantaa:** `harrastukset.vantaa.fi` has no interface that's published.
 

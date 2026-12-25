@@ -26,6 +26,8 @@ interface Line {
   later: boolean;
   text: string;
 }
+/** Helsinki has these among its courses too, such as a farm's single days */
+const isOneDay = (c: Course): boolean => c.last === c.first;
 
 /** With its year, unless it's near: some sign-ups ended a year before their course begins */
 const withDays = (day: Day, today: Day): string => `${sayDay(day)}${Math.abs(daysBetween(today, day)) < 60 ? "" : ` ${day.slice(0, 4)}`}`;
@@ -34,7 +36,7 @@ const has = (words: string[], ...texts: string[]): boolean => words.every((w) =>
 function lineOf(c: Course, from: Day, today: Day): Line {
   const later = c.first >= from;
   const signUp = c.closes && c.closes < today ? `sign-up ended ${withDays(c.closes, today)}` : c.opens && c.opens > today ? `sign-up from ${withDays(c.opens, today)}` : undefined;
-  const when = `${later ? "begins" : "since"} ${withDays(c.first, today)}${c.time ? ` ${c.time}` : ""}${c.last && c.last !== c.first ? `, until ${withDays(c.last, today)}` : ""}`;
+  const when = isOneDay(c) ? `one day, ${withDays(c.first, today)}${c.time ? ` ${c.time}` : ""}` : `${later ? "begins" : "since"} ${withDays(c.first, today)}${c.time ? ` ${c.time}` : ""}${c.last ? `, until ${withDays(c.last, today)}` : ""}`;
   return { later, text: [cut(c.name, NAME), [...new Set([cut(c.place, 60), c.city])].filter(Boolean).join(", ") || "place not given", sayPrice(c), c.ages && `ages ${sayAges(c.ages)}`, when, signUp, c.id].filter(Boolean).join(" · ") };
 }
 /** One line for all sessions of a course that have the same name, place and ages */
@@ -87,17 +89,20 @@ export async function hobbies({ courses: coursesFrom, readers }: Pick<Sources, "
   const left = unplaced(then, area);
   const mine = then.filter((c) => isIn(c, area) && wanted(c) && has(words, c.name, c.short, c.place)).toSorted((a, b) => Number(b.first >= from) - Number(a.first >= from) || (a.first >= from ? a.first.localeCompare(b.first) : b.first.localeCompare(a.first)) || a.name.localeCompare(b.name));
   const theirs = sessions.filter((e) => wanted(e) && has(words, ...Object.values(e.name), ...Object.values(e.short), e.place));
-  const lines = [...mine.map((c) => lineOf(c, from, today)), ...espooLines(theirs, from)];
+  const seasons = [...mine.filter((c) => !isOneDay(c)).map((c) => lineOf(c, from, today)), ...espooLines(theirs, from)];
+  const days = mine.filter(isOneDay).map((c) => lineOf(c, from, today));
+  const lines = [...seasons, ...days];
 
   const pages = pagesOf(lines);
   const page = asked.page || 1;
   if (page > pages.length) throw new Tell(pages.length === 1 ? "There's only 1 page." : `There are only ${pages.length} pages.`);
-  const later = lines.filter((l) => l.later).length;
+  const later = seasons.filter((l) => l.later).length;
+  const found = [(seasons.length > 0 || !days.length) && `${seasons.length}${later && later < seasons.length ? `, ${later} of them not begun yet` : ""}`, days.length > 0 && `${days.length} that last${days.length === 1 ? "s" : ""} a single day`].filter(Boolean).join(", and ");
   const where = area?.district ? `${area.district} in Helsinki` : (area?.city ?? "Helsinki and Espoo");
   return [
-    `Hobbies and courses for children, ${startsFrom ? "beginning" : "running or beginning"} from ${withYear(from)}, ${where}. Found ${lines.length}${later && later < lines.length ? `, ${later} of them not begun yet` : ""}. Whether there's room isn't known: ask the organiser.`,
+    `Hobbies and courses for children, ${startsFrom ? "beginning" : "running or beginning"} from ${withYear(from)}, ${where}. Found ${found}. Whether there's room isn't known: ask the organiser.`,
     missing.length > 0 && `NOT ALL: ${missing.map((m) => cut(m, 300)).join(" ")}`,
-    lines.length ? "A line is a whole season. Its weekday is in its name, or that of its first day. No ages on a line: the data gives none." : `Nothing in the data for this.${age !== undefined || words.length || asked.freeOnly ? " Try without the age, the words or free only: words are looked for as they're written, and Finnish finds the most." : ""}`,
+    lines.length ? `${seasons.length ? `A line is a whole season${days.length ? ', unless it says "one day": those come last' : ""}. Its weekday is in its name, or that of its first day. ` : ""}No ages on a line: the data gives none.` : `Nothing in the data for this.${age !== undefined || words.length || asked.freeOnly ? " Try without the age, the words or free only: words are looked for as they're written, and Finnish finds the most." : ""}`,
     "",
     ...pages[page - 1]!.map((l) => `- ${l.text}`),
     "",
