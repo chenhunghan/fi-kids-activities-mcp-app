@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/chenhunghan/fi-kids-activities-mcp-app/compare/fi-kids-activities-mcp-app-v0.2.2...fi-kids-activities-mcp-app-v0.2.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* the page to allow an assistant no longer says that nothing is kept ([#8](https://github.com/chenhunghan/fi-kids-activities-mcp-app/issues/8)) ([e9634e5](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/e9634e5307f318ee4e36808681afe53734174274))
+
 ## [0.2.2](https://github.com/chenhunghan/fi-kids-activities-mcp-app/compare/fi-kids-activities-mcp-app-v0.2.1...fi-kids-activities-mcp-app-v0.2.2) (2026-12-25)
 
 
