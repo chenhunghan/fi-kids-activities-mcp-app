@@ -24,6 +24,8 @@ const MOST_AHEAD = 365;
 interface Line {
   /** Not begun yet */
   later: boolean;
+  /** Says when its next sessions are, not from when to when it goes on */
+  sessions?: boolean;
   text: string;
 }
 /** Helsinki has these among its courses too, such as a farm's single days */
@@ -51,7 +53,7 @@ function espooLines(events: Event[], from: Day): Line[] {
     const season = e.lastDay !== undefined && daysBetween(e.day, e.lastDay) > 1;
     const session = (s: Event): string => `${sayDay(s.day)}${s.time ? ` ${s.time}${s.until ? `–${s.until}` : ""}` : ""}`;
     const when = season ? `${e.day < from ? "since" : "begins"} ${withDays(e.day, from)}, until ${withDays(e.lastDay!, from)}` : `sessions ${all.slice(0, 3).map(session).join(", ")}${all.length > 3 ? ` and ${all.length - 3} more` : ""}`;
-    return { later: false, text: [cut(original(e.name)!, NAME), [cut(e.place, 60), e.city].filter(Boolean).join(", "), sayPrice(e), e.ages && `ages ${sayAges(e.ages)}`, when, e.id].filter(Boolean).join(" · ") };
+    return { later: false, sessions: !season, text: [cut(original(e.name)!, NAME), [cut(e.place, 60), e.city].filter(Boolean).join(", "), sayPrice(e), e.ages && `ages ${sayAges(e.ages)}`, when, e.id].filter(Boolean).join(" · ") };
   });
 }
 
@@ -85,13 +87,14 @@ export async function hobbies({ courses: coursesFrom, readers }: Pick<Sources, "
   const age = asked.age === "" || asked.age == null ? undefined : asked.age;
   const words = (asked.words ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   const wanted = (e: { ages?: Course["ages"]; free: boolean }): boolean => (age === undefined || fits(e.ages, age)) && (!asked.freeOnly || e.free);
-  const then = courses.filter((c) => (c.last ?? c.first) >= from && (!startsFrom || c.first >= from));
+  const then = courses.filter((c) => (c.last ?? c.first) >= from && !(c.over !== undefined && c.over <= now) && (!startsFrom || c.first >= from));
   const left = unplaced(then, area);
   const mine = then.filter((c) => isIn(c, area) && wanted(c) && has(words, c.name, c.short, c.place)).toSorted((a, b) => Number(b.first >= from) - Number(a.first >= from) || (a.first >= from ? a.first.localeCompare(b.first) : b.first.localeCompare(a.first)) || a.name.localeCompare(b.name));
   const theirs = sessions.filter((e) => wanted(e) && has(words, ...Object.values(e.name), ...Object.values(e.short), e.place));
   const seasons = [...mine.filter((c) => !isOneDay(c)).map((c) => lineOf(c, from, today)), ...espooLines(theirs, from)];
   const days = mine.filter(isOneDay).map((c) => lineOf(c, from, today));
   const lines = [...seasons, ...days];
+  const others = [seasons.some((l) => l.sessions) && '"sessions"', days.length > 0 && '"one day" (those come last)'].filter(Boolean).join(" or ");
 
   const pages = pagesOf(lines);
   const page = asked.page || 1;
@@ -102,7 +105,7 @@ export async function hobbies({ courses: coursesFrom, readers }: Pick<Sources, "
   return [
     `Hobbies and courses for children, ${startsFrom ? "beginning" : "running or beginning"} from ${withYear(from)}, ${where}. Found ${found}. Whether there's room isn't known: ask the organiser.`,
     missing.length > 0 && `NOT ALL: ${missing.map((m) => cut(m, 300)).join(" ")}`,
-    lines.length ? `${seasons.length ? `A line is a whole season${days.length ? ', unless it says "one day": those come last' : ""}. Its weekday is in its name, or that of its first day. ` : ""}No ages on a line: the data gives none.` : `Nothing in the data for this.${age !== undefined || words.length || asked.freeOnly ? " Try without the age, the words or free only: words are looked for as they're written, and Finnish finds the most." : ""}`,
+    lines.length ? `${seasons.length ? `A line is a whole season${others && `, unless it says ${others}`}. Its weekday is in its name, or that of its first day. ` : ""}No ages on a line: the data gives none.` : `Nothing in the data for this.${age !== undefined || words.length || asked.freeOnly ? " Try without the age, the words or free only: words are looked for as they're written, and Finnish finds the most." : ""}`,
     "",
     ...pages[page - 1]!.map((l) => `- ${l.text}`),
     "",

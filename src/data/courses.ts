@@ -18,6 +18,8 @@ export interface Course {
   /** Of the whole season. The same day twice for a single day; no last one when the data gives no end */
   first: Day;
   last?: Day;
+  /** When all of it is over, if the data has the time */
+  over?: number;
   /** Of its first session */
   time?: string;
   ages?: Ages;
@@ -69,6 +71,7 @@ function readCourse(value: unknown): Course | "off" | "odd" | undefined {
     areas: place.areas,
     first: times.day,
     ...(times.lastDay && { last: times.lastDay }),
+    ...(times.over !== undefined && { over: times.over }),
     ...(times.time && { time: times.time }),
     ...(ages && { ages }),
     free,

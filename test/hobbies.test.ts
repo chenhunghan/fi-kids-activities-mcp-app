@@ -42,6 +42,16 @@ test("a course of one day is told apart, and comes last", async () => {
   expect(await at.answers.hobbies({ words: "sirkus" })).not.toContain("single day");
 });
 
+test("a day that's over is gone, and Espoo's sessions aren't called a season", async () => {
+  const at = await program(FRIDAY);
+  for (const [name, from, to] of [["Aamupaja", "08:00", "09:00"], ["Iltapaja", "17:00", "18:00"]] as const) at.hosts.cities.helsinki.push(eventIn("helsinki", { name, day: "2026-12-25", from, to, more: { type_id: "Course" } }));
+  at.hosts.cities.espoo.push(eventIn("espoo", { name: "Nassupaja", day: "2026-12-29", from: "10:00", to: "12:00", hobby: true }));
+  const text = await at.answers.hobbies({ words: "paja" });
+  expect(lines(text).map((l) => /^- (.*?) ·/.exec(l)![1])).toEqual(["Nassupaja", "Iltapaja"]);
+  expect(text).toContain('A line is a whole season, unless it says "sessions" or "one day" (those come last).');
+  expect(await at.answers.hobbies({ words: "sirkus" })).toContain("A line is a whole season. Its weekday");
+});
+
 test("by age, district, words, price and first day", async () => {
   const at = await program(FRIDAY);
   const names = async (asked: object) => lines(await at.answers.hobbies(asked)).map((l) => /^- (\S+)/.exec(l)![1]);
