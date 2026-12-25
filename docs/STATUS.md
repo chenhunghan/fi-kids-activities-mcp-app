@@ -68,4 +68,3 @@ Cloudflare's pages were read on 25 December 2026. So all sources fit, and none w
 - **Addresses:** a search near one would send it.
 - **Facebook, Ticketmaster:** closed to programs, or only with a key.
 - **Tiketti, Lippu.fi, Finnkino, Morning Bell:** no public interface, or they turn programs away.
-- **The MCP Registry:** `server.json` is ready, and nothing publishes it: an entry can't be erased.

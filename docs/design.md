@@ -50,6 +50,7 @@ All five only read, and there won't be more: each one costs an assistant attenti
 ### `kids_hobbies`
 
 - A line is a season: name, place, price, ages, first and last day, and sign-up when the data has it. Those that haven't begun come first, then the running ones, then Espoo's.
+- Helsinki has single days among its courses. They're counted apart, say "one day" and come last.
 - Always said: whether there's room isn't known.
 - Vantaa is refused with its own search's address, never an empty list.
 - Espoo gives sessions. Two weeks of them are read, and those with the same name, place and ages are one line.

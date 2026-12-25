@@ -24,6 +24,34 @@ test("those that haven't begun come first, then the running ones, then Espoo's, 
   expect(await at.answers.event({ id: "harrastushaku:1" })).toContain("Keksitty sirkuskoulu ke");
 });
 
+test("a course of one day is told apart, and comes last", async () => {
+  const at = await program(FRIDAY);
+  const course = (name: string, day: string, more: object) => at.hosts.cities.helsinki.push(eventIn("helsinki", { name, day, ...more, more: { type_id: "Course" } }));
+  course("Maatilapäivä", "2026-12-29", { from: "10:30", to: "15:00" });
+  course("Kerho ilman loppua", "2027-01-02", { from: "10:00", to: null });
+  course("Yötalli", "2026-12-30", { from: "18:00", to: "09:00", lastDay: "2026-12-31" });
+  const text = await at.answers.hobbies({ area: "Helsinki" });
+  expect(text).toContain("Found 4, 3 of them not begun yet, and 1 that lasts a single day");
+  expect(lines(text).map((l) => /^- (.*?) ·/.exec(l)![1])).toEqual(["Yötalli", "Kerho ilman loppua", "Keksitty sirkuskoulu ke", "Sählykerho", "Maatilapäivä"]);
+  expect(lines(text).at(-1)).toContain("· one day, Tue 29 Dec 10:30 ·");
+  // Nothing but single days
+  const only = await at.answers.hobbies({ words: "maatila" });
+  expect(only).toContain("Found 1 that lasts a single day. Whether");
+  expect(only).not.toContain("whole season");
+  // Without any, nothing is said of them
+  expect(await at.answers.hobbies({ words: "sirkus" })).not.toContain("single day");
+});
+
+test("a day that's over is gone, and Espoo's sessions aren't called a season", async () => {
+  const at = await program(FRIDAY);
+  for (const [name, from, to] of [["Aamupaja", "08:00", "09:00"], ["Iltapaja", "17:00", "18:00"]] as const) at.hosts.cities.helsinki.push(eventIn("helsinki", { name, day: "2026-12-25", from, to, more: { type_id: "Course" } }));
+  at.hosts.cities.espoo.push(eventIn("espoo", { name: "Nassupaja", day: "2026-12-29", from: "10:00", to: "12:00", hobby: true }));
+  const text = await at.answers.hobbies({ words: "paja" });
+  expect(lines(text).map((l) => /^- (.*?) ·/.exec(l)![1])).toEqual(["Nassupaja", "Iltapaja"]);
+  expect(text).toContain('A line is a whole season, unless it says "sessions" or "one day" (those come last).');
+  expect(await at.answers.hobbies({ words: "sirkus" })).toContain("A line is a whole season. Its weekday");
+});
+
 test("by age, district, words, price and first day", async () => {
   const at = await program(FRIDAY);
   const names = async (asked: object) => lines(await at.answers.hobbies(asked)).map((l) => /^- (\S+)/.exec(l)![1]);
@@ -40,7 +68,7 @@ test("by age, district, words, price and first day", async () => {
 
 test("ages that only the name has count too", async () => {
   const at = await program(FRIDAY);
-  for (const name of ["Uimakoulu 5–6-vuotiaat [ke klo 18:15 - 18:45]", "Kerho (7–10-v.)", "Jumppa 6-9 -vuotiaat", "Kerho 2026-2027", "Kisa 3.-6. lk"]) at.hosts.cities.helsinki.push(eventIn("helsinki", { name, day: "2027-01-13", from: "18:15", more: { type_id: "Course" } }));
+  for (const name of ["Uimakoulu 5–6-vuotiaat [ke klo 18:15 - 18:45]", "Kerho (7–10-v.)", "Jumppa 6-9 -vuotiaat", "Kerho 2026-2027", "Kisa 3.-6. lk"]) at.hosts.cities.helsinki.push(eventIn("helsinki", { name, day: "2027-01-13", from: "18:15", lastDay: "2027-04-28", more: { type_id: "Course" } }));
   const found = lines(await at.answers.hobbies({ age: 8, startsFrom: "2027-01-13", area: "Helsinki" }));
   expect(found.map((l) => [/^- (.*?) ·/.exec(l)![1], /ages (\S+)/.exec(l)?.[1]])).toEqual([["Jumppa 6-9 -vuotiaat", "6–9"], ["Keksitty sirkuskoulu ke", "7–9"], ["Kerho (7–10-v.)", "7–10"], ["Kerho 2026-2027", undefined], ["Kisa 3.-6. lk", undefined]]);
 });
