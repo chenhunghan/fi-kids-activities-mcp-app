@@ -38,6 +38,7 @@ export async function through(relay: Relay, run: () => Promise<Response>): Promi
   // Cloudflare takes the function back when the call returns, and a streamed answer has only begun then
   const kept = (relay as RpcStub<Relay>).dup();
   const letGo = () => kept[Symbol.dispose]();
+  // An assistant that leaves before the end doesn't give it back: the handler would end, and what's on its way be asked for twice
   try {
     const answer = await current.run({ relay: kept as unknown as Relay }, run);
     if (answer.body) return new Response(answer.body.pipeThrough(new TransformStream({ flush: letGo })), answer);
@@ -69,6 +70,7 @@ const isThere = async (relay: Relay): Promise<boolean> => {
  * From the object itself when there's no handler: for the version before an
  * update, and once the handler is gone, long after its assistant. What was with
  * it then is asked for once more, because others may be waiting for the same.
+ * That counts as another request.
  */
 export const relayed: Send = async (url, limits) => {
   const way = current.getStore();
@@ -79,6 +81,7 @@ export const relayed: Send = async (url, limits) => {
   } catch (err) {
     if (await isThere(relay)) throw err;
     way.relay = undefined;
+    if (!limits.again()) throw err;
     return send(url, limits);
   }
 };

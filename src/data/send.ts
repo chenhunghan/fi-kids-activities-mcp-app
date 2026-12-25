@@ -14,6 +14,8 @@ export interface Limits {
   ms: number;
   /** Unpacked */
   bytes: number;
+  /** Counts one more request, for when the same has to be asked for twice. False when there have been enough */
+  again: () => boolean;
 }
 export type Send = (url: string, limits: Limits) => Promise<Answer>;
 
@@ -24,7 +26,7 @@ export class NoAnswer extends Error {}
 export const begin = (url: string, signal: AbortSignal): Promise<Response> => fetch(url, { headers: { Accept: "*/*", "User-Agent": USER_AGENT }, redirect: "manual", signal });
 
 /** Reads the answer that `ask` brings to its end, within the limits. */
-export async function read({ ms, bytes }: Limits, ask: (signal: AbortSignal) => Promise<Response | undefined>): Promise<Answer> {
+export async function read({ ms, bytes }: Pick<Limits, "ms" | "bytes">, ask: (signal: AbortSignal) => Promise<Response | undefined>): Promise<Answer> {
   // Not AbortSignal.timeout(): on Cloudflare that keeps the object awake for all this time, also after the answer
   const late = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -34,6 +36,13 @@ export async function read({ ms, bytes }: Limits, ask: (signal: AbortSignal) => 
   const whole = async (): Promise<Answer> => {
     const res = await ask(late.signal);
     if (!res) throw new NoAnswer();
+    const start = { status: res.status, headers: Object.fromEntries(res.headers), body: "" };
+    // A no is one as soon as it begins. Were its page lost on the way, the service would be asked again in spite of it
+    if (pauseOf(start, 0) !== undefined) {
+      // Nobody needs the page, so it doesn't matter how it ends
+      res.body?.cancel().catch(() => undefined);
+      return start;
+    }
     const decoder = new TextDecoder();
     let body = "";
     let size = 0;
@@ -41,7 +50,7 @@ export async function read({ ms, bytes }: Limits, ask: (signal: AbortSignal) => 
       if ((size += chunk.length) > bytes) throw new NoAnswer();
       body += decoder.decode(chunk, { stream: true });
     }
-    return { status: res.status, headers: Object.fromEntries(res.headers), body: body + decoder.decode() };
+    return { ...start, body: body + decoder.decode() };
   };
   try {
     // One that comes by way of the Worker's handler doesn't hear the signal

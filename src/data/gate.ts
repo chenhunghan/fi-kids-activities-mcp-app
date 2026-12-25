@@ -66,11 +66,12 @@ export class Gate {
   async ask(service: Service, url: string, limits: { ms: number; bytes: number }, orNone = false): Promise<Answer> {
     const away = this.kept.get<{ why: string }>(`away ${service.id}`);
     if (away) throw new Tell(away.why);
-    const allowed = this.kept.allow({ what: `asked ${service.id}`, most: service.most, ms: HOUR });
+    const count = () => this.kept.allow({ what: `asked ${service.id}`, most: service.most, ms: HOUR });
+    const allowed = count();
     if (!allowed.ok) throw new Tell(`${service.name} has been asked ${service.most} times in the last hour, the most this server does. It can go on after ${this.after(allowed.waitMs)}.`);
     let answer: Answer;
     try {
-      answer = await this.inTurn(() => this.send(url, limits));
+      answer = await this.inTurn(() => this.send(url, { ...limits, again: () => count().ok }));
     } catch (err) {
       if (err instanceof NoAnswer) throw this.failed(service, "didn't answer");
       throw err;

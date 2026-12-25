@@ -70,7 +70,7 @@ export async function server({ bindings = {}, folder = temporaryFolder(), tells 
           exports: Object.fromEntries(config.durable_objects.bindings.map((b) => [b.class_name, { type: "durable-object", storage: "sqlite" }])),
         },
         // Real connections, so that one that breaks off does so here too
-        dev: { outboundService: { type: "node-handler", handler: hosts.handle } },
+        dev: { outboundService: { type: "node-handler", handler: hosts.handle }, unsafeDirectSockets: [{ host: "127.0.0.1", port: 0 }] },
       },
     ],
   } as unknown as MiniflareOptions;
@@ -136,6 +136,8 @@ export async function server({ bindings = {}, folder = temporaryFolder(), tells 
     get mf() {
       return mf;
     },
+    /** Without Miniflare in front, which goes on with a request whose sender has left */
+    direct: () => mf.unsafeGetDirectURL(),
     cookies,
     get,
     send,
