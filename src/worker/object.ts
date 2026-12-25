@@ -9,9 +9,9 @@ import { type Database, Kept } from "../kept.ts";
 import { Answers } from "../answers.ts";
 import { type Alone, Gate } from "../data/gate.ts";
 import { sourcesOver } from "../data/readers.ts";
-import { send } from "../data/send.ts";
 import { createServer } from "../server.ts";
 import { type Env, keysOf, newKey } from "./env.ts";
+import { type Relay, relayed, through } from "./relay.ts";
 import { type Connecting, Vault } from "./vault.ts";
 
 /** Which assistant asks, added by index.ts once its token was checked */
@@ -64,13 +64,17 @@ export class Activities extends DurableObject<Env> {
   private open(): Promise<Parts> {
     this.parts ??= keysOf(this.env).then((keys) => {
       const kept = new Kept(databaseOf(this.ctx.storage), keys);
-      return { kept, vault: new Vault(kept, keys, this.env.OWNER_PIN), answers: new Answers(sourcesOver(new Gate(kept, send, queues()))) };
+      return { kept, vault: new Vault(kept, keys, this.env.OWNER_PIN), answers: new Answers(sourcesOver(new Gate(kept, relayed, queues()))) };
     });
     this.parts.catch(() => (this.parts = undefined));
     return this.parts;
   }
 
   /** An assistant's request, already checked by index.ts. */
+  answer(request: Request, relay: Relay): Promise<Response> {
+    return through(relay, () => this.fetch(request));
+  }
+  /** Also called by the version before, while an update is under way. */
   override async fetch(request: Request): Promise<Response> {
     const { vault, answers } = await this.open();
     if (vault.isDisconnected(request.headers.get(GRANT) ?? "")) return new Response(null, { status: 401 });

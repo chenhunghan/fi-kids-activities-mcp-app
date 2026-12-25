@@ -29,10 +29,10 @@ The answers that the services gave, saved, put through the finished Worker on a 
 
 | Limit of the free plan | Ours at most |
 | --- | --- |
-| 50 requests outward for each request ([Workers](https://developers.cloudflare.com/workers/platform/limits/)) | 29 measured. 47 at worst: every list needs all of its pages, the search by keyword gives nothing, and Espoo fails, so that Helsinki's copies are read. A test counts them (`test/find.test.ts`), and it fails when a new source adds one. A weekend: 20 |
+| 50 requests outward for each request, counted for the Worker's handler, which sends them ([Workers](https://developers.cloudflare.com/workers/platform/limits/)) | 29 measured. 47 at worst: every list needs all of its pages, the search by keyword gives nothing, and Espoo fails, so that Helsinki's copies are read. A test counts them (`test/find.test.ts`), and it fails when a new source adds one. A weekend: 20 |
 | 6 connections that wait at the same time (same page) | 6 |
 | 30 seconds on the processor for a request in a Durable Object ([Durable Objects](https://developers.cloudflare.com/durable-objects/platform/limits/)) | 0.4 s |
-| 10 ms on the processor for a request in the Worker before it (Workers) | It only checks the token and passes the request on. Not measured apart |
+| 10 ms on the processor for a request in the Worker before it (Workers) | It checks the token, passes the request on, and sends the 29 requests without reading their answers: less than 1 ms for those with 13 MB in all, measured with a small Worker built the same way. Reading them there took about 30 ms, so the object does |
 | 128 MB of memory (Workers) | about 25 MB in use, more until it's cleaned up |
 | 8 MB for one value in the storage (Durable Objects) | under 4 MB with 800 events of the longest texts, in a test. One that didn't fit would be answered and not kept |
 | 100,000 requests a day, 13,000 GB-s a day ([prices](https://developers.cloudflare.com/durable-objects/platform/pricing/)) | A question that waits 40 seconds is 5 GB-s |
