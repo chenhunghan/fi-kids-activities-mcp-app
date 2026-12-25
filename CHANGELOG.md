@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/chenhunghan/fi-kids-activities-mcp-app/compare/fi-kids-activities-mcp-app-v0.2.1...fi-kids-activities-mcp-app-v0.2.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* a refusal counts as soon as it begins, also when the rest is lost ([#6](https://github.com/chenhunghan/fi-kids-activities-mcp-app/issues/6)) ([000c405](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/000c4058bd3838c0fc1a55bb194105e6951dad0c))
+
 ## [0.2.1](https://github.com/chenhunghan/fi-kids-activities-mcp-app/compare/fi-kids-activities-mcp-app-v0.2.0...fi-kids-activities-mcp-app-v0.2.1) (2026-12-25)
 
 
