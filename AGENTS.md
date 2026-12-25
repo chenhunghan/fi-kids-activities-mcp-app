@@ -32,7 +32,7 @@ On a computer, `src/local`: `index.ts` is the command, one process for each assi
 On Cloudflare, `src/worker`:
 
 - `index.ts`: OAuth, limits, and which page. It passes an assistant's request on to one Durable Object, `object.ts`, which does everything else.
-- `relay.ts`: where requests for the events leave from: the Worker's `fetch` handler, which `placement` runs in Finland. It doesn't apply to Durable Objects, so the object decides what's asked and when, has the handler send it, and reads the answer itself: the handler has little computing time. Every call that may ask a service goes through `visit()`. The free plan's 50 requests are counted for that handler, so for one call of an assistant. It's not a way around a refusal.
+- `relay.ts`: where requests for the events leave from: the Worker's `fetch` handler, which `placement` runs in Finland. It doesn't apply to Durable Objects, so the object decides what's asked and when, has the handler send it, and reads the answer itself: the handler has little computing time. Every call that may ask a service goes through `visit()`. The free plan's 50 requests are counted for that handler, so for one call of an assistant. What was on its way when the handler was lost is asked for once more, which counts against the limit. An assistant that hangs up doesn't end the handler before that's there. It's not a way around a refusal: a 403 or 429 counts as soon as it begins (`read()` in `send.ts`).
 - `vault.ts`: wrong PINs and disconnected assistants. `keys.ts`: sealing and signing.
 - `words.ts`: every text on the pages, in English and Finnish.
 - `wrangler.jsonc`: people's copies get resource ids written into it. Never rename a binding, the class or the objects "owner" and "keyring", and only add migrations.
