@@ -1,7 +1,9 @@
 /** The whole way in a real browser, as a person goes it. Each page is checked against WCAG 2.2 AA, and on a narrow screen. */
 import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { addDays, dateOf } from "../../src/when.ts";
 import { WORDS } from "../../src/worker/words.ts";
+import { saturdayFor } from "../emulator/samples.ts";
 import { OFFLINE, wcagProblems } from "../support/browser.ts";
 import { call } from "../support/computer.ts";
 import { PIN, server } from "../support/server.ts";
@@ -59,7 +61,9 @@ test.each([
   await page.keyboard.press("Enter");
   await page.waitForURL("https://claude.ai/**");
   const { access_token } = await app.exchange(new URL(back).searchParams.get("code")!);
-  expect(await call(await at.assistant(access_token), "find")).toContain("Keppihevosajelua");
+  // The days said: this runs by the real clock, and on a weekend the made-up events are on the next one
+  const saturday = saturdayFor(dateOf(Date.now()));
+  expect(await call(await at.assistant(access_token), "find", { from: saturday, to: addDays(saturday, 1) })).toContain("Keppihevosajelua");
 
   await page.goto(`${at.origin}/settings`);
   await on(page, w.enterPin);

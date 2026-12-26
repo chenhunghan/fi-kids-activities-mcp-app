@@ -23,9 +23,11 @@ Then give the user the sign-in link. They enter the PIN of their server on its o
 
 ## Use it
 
-Allow all the tools. They only read public data, and nothing can change.
+Ask the server for its tools: this file doesn't name them, because updates add and change them. Each tool's description and annotations say what it does and whether it only reads.
 
-\`kids_find\` gives what's on, \`kids_event\` everything about one, \`kids_venue_news\` the news of museums. \`kids_hobbies\` has courses for a season: look there before a term begins. \`kids_places\` has the playgrounds, libraries, pools and rinks near a district, with a day's hours: good for a day without plans. Ask it with the district, never an address. Events are read again after an hour and news after six, so asking more often gives the same.
+They only read public data, and nothing can change.
+
+Look for courses before a term begins. Playgrounds, libraries, pools and rinks near a district are good for a day without plans: ask with the district, never an address. Events are read again after an hour and news after six, so asking more often gives the same.
 
 ## Be proactive
 
@@ -35,5 +37,5 @@ When an answer says that a source didn't answer, say which one. When the server 
 
 ## Check
 
-Run \`kids_find\` and tell the user in a sentence or two what's on this weekend. Then offer the routine: ideas for the weekend every Thursday evening, for their children's ages and their part of the city.
+Tell the user in a sentence or two what's on this weekend. Then offer the routine: ideas for the weekend every Thursday evening, for their children's ages and their part of the city.
 `;
