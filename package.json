@@ -1,6 +1,6 @@
 {
   "name": "fi-kids-activities-mcp-app",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "MCP server for things to do with children in Helsinki, Espoo and Vantaa: ask Claude, ChatGPT or another AI assistant about events, workshops, shows and exhibitions, free and paid. Tekemistä lapsille pääkaupunkiseudulla. Unofficial. Runs on your own computer or your own Cloudflare Worker.",
   "keywords": [
