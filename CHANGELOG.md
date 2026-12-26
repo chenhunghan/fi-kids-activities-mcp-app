@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/chenhunghan/fi-kids-activities-mcp-app/compare/fi-kids-activities-mcp-app-v0.2.3...fi-kids-activities-mcp-app-v0.2.4) (2026-12-26)
+
+
+### Bug Fixes
+
+* **muse:** leave the list of tools to the server ([#10](https://github.com/chenhunghan/fi-kids-activities-mcp-app/issues/10)) ([2892697](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/28926976865003439abb55e9441564bdf08acf32))
+
 ## [0.2.3](https://github.com/chenhunghan/fi-kids-activities-mcp-app/compare/fi-kids-activities-mcp-app-v0.2.2...fi-kids-activities-mcp-app-v0.2.3) (2026-12-25)
 
 
