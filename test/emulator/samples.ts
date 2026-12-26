@@ -107,10 +107,13 @@ export function eventIn(city: City, m: Made): RawEvent {
 
 const course = (m: Made): RawEvent => eventIn("helsinki", { ...m, source: "harrastushaku", more: { type_id: "Course", ...m.more } });
 
+/** The Saturday that the made-up events are on: on a weekend, the next one */
+export const saturdayFor = (today: Day): Day => addDays(today, 5 - weekday(today) + (weekday(today) > 4 ? 7 : 0));
+
 /** A few of each kind, around the weekend that's coming after a day */
 export function cityEvents(today: Day): Record<City, RawEvent[]> {
   // The weekend after this one, on a weekend: then it's whole
-  const saturday = addDays(today, 5 - weekday(today) + (weekday(today) > 4 ? 7 : 0));
+  const saturday = saturdayFor(today);
   const sunday = addDays(saturday, 1);
   return {
     helsinki: [
@@ -152,7 +155,7 @@ const TWO_DAYS = 2 * 86_400_000;
 export type Venue = "ham" | "amosrex" | "heureka" | "korkeasaari" | "ateneum" | "kiasma";
 
 export function posts(today: Day): Record<Venue, RawPost[]> {
-  const saturday = addDays(today, 5 - weekday(today) + (weekday(today) > 4 ? 7 : 0));
+  const saturday = saturdayFor(today);
   const recent = new Date(Date.parse(utcOf(today, "12:00")) - TWO_DAYS).toISOString().slice(0, 19);
   const old = `${addDays(today, -200)}T09:00:00`;
   return {
@@ -183,7 +186,7 @@ export interface RawMuseum {
 }
 /** On Museot.fi's page for families */
 export function museums(today: Day): RawMuseum[] {
-  const saturday = addDays(today, 5 - weekday(today) + (weekday(today) > 4 ? 7 : 0));
+  const saturday = saturdayFor(today);
   const span = (first: Day, last = first) => `${label(first)} - ${label(last)}`;
   return [
     { id: 701, name: "Perhetapahtuma: Keksitty", museum: "Helsingin Taidehalli", text: "Ty&ouml;paja koko perheelle...", days: span(saturday) },
