@@ -29,6 +29,13 @@ export interface Service {
   alike?: true;
 }
 
+/**
+ * So long a whole service is left alone when it's silent, or fails in a second thing
+ * within that time. Everybody loses it then, so it's as short as its limit allows:
+ * asking once after each rest takes half of an hour's requests at most.
+ */
+const pauseFor = ({ most }: Service): number => (2 * HOUR) / most;
+
 /** One question waits for so many answers at once. Cloudflare lets six connections of a request wait, and a seventh would use up its time in the queue */
 const AT_ONCE = 6;
 /**
@@ -185,17 +192,17 @@ export class Gate {
 
   /**
    * It failed in what was asked: `keep` lets that rest, because everything else may
-   * be fine. A second failure is the whole service's trouble, unless it's only
+   * be fine. A second failure soon after it is the whole service's trouble, unless it's only
    * about `one` event. It's never the same one again, since that rests for as long.
    */
   failed(service: Service, what: string, { one = false } = {}): Tell {
     const trouble = `trouble ${service.id}`;
     if (!one && this.kept.get(trouble) !== undefined) return this.rest(service, what);
-    if (!one) this.kept.put(trouble, 1, AWAY);
+    if (!one) this.kept.put(trouble, 1, pauseFor(service));
     return new Failure(this.sayAway(service, what, AWAY));
   }
   /** Leaves it alone, and says why. */
-  private rest(service: Service, what: string, ms = AWAY): Tell {
+  private rest(service: Service, what: string, ms = pauseFor(service)): Tell {
     const why = this.sayAway(service, what, ms);
     this.kept.put(`away ${service.id}`, { why }, ms);
     return new Tell(why);
@@ -203,8 +210,8 @@ export class Gate {
   private sayAway = ({ name }: Service, what: string, ms: number): string => `${name} ${what}. It's asked again after ${this.after(ms)}.`;
   /**
    * Up to a day: then a clock is enough. The minute after, so that it's true from its
-   * start on. What was read beside a failure is kept for AWAY too, and its reading can
-   * go on for up to a minute after it.
+   * start on. What was read beside a failure is kept for AWAY, and its reading can go on
+   * for up to a minute after it.
    */
-  private after = (ms: number): string => clock(this.now() + Math.max(ms, AWAY + MINUTE) + MINUTE - 1);
+  private after = (ms: number): string => clock(this.now() + (loading.getStore()?.begun ? Math.max(ms, AWAY + MINUTE) : ms) + MINUTE - 1);
 }

@@ -228,7 +228,7 @@ describe("after a failure", () => {
     const at = program({ instead: (host, path) => (host === ESPOO && path.includes("start=2027-01-04") ? { status: 500 } : undefined) });
     at.hosts.cities.espoo.push(eventIn("espoo", { name: "Pulkkapäivä", day: "2027-01-05", from: "10:00", to: "11:00" }));
     const [bad, good] = different(2, "Espoo") as [(a: Answers) => Promise<string>, (a: Answers) => Promise<string>];
-    expect((await at.all(bad))[0]!.text).toContain("NOT ALL: Espoo's event service answered with an error (500). It's asked again after 10:33.");
+    expect((await at.all(bad))[0]!.text).toContain("NOT ALL: Espoo's event service answered with an error (500). It's asked again after 10:32.");
     const once = asked(at, ESPOO);
     const [, fine] = await at.all(bad, good);
     expect(fine!.text).toContain("Pulkkapäivä");
@@ -240,6 +240,53 @@ describe("after a failure", () => {
     vi.advanceTimersByTime(MINUTE + SECOND);
     await at.all(bad);
     expect(asked(at, ESPOO)).toBe(once + 2);
+  });
+
+  /** Six of the thirty ask within the two minutes of a rest. Six hours of rounds of twelve minutes. In each, what fails, and then a good day of its own that somebody else asks for: how many of them lack Helsinki */
+  const without = async (at: ReturnType<typeof program>, bad: (round: number) => ((a: Answers) => Promise<string>)[]) => {
+    const start = Date.now();
+    let lacking = 0;
+    for (let round = 0; round < 30; round++) {
+      vi.setSystemTime(start + round * 12 * MINUTE);
+      for (const ask of bad(round)) expect((await at.all(ask))[0]!.text).toMatch(/answered with an error/);
+      vi.setSystemTime(start + (round * 12 + 1 + ((round * 3) % 11)) * MINUTE);
+      const [good] = await at.all((a) => a.find({ from: addDays("2027-03-01", round), area: "Kallio" }));
+      if (/NOT ALL|Nothing could be/.test(good!.text)) lacking++;
+    }
+    return lacking;
+  };
+
+  test("a month whose last page fails takes nearly nothing from those who ask for other days", async () => {
+    const at = program({ instead: (host, path) => (host === HELSINKI && path.includes("end=2027-01-31") && path.includes("&page=4") ? { status: 500 } : undefined) });
+    // Both searches have four pages
+    at.hosts.cities.helsinki.push(...many(350, eventIn("helsinki", { name: "Lapsiperheiden paja", day: "2027-01-04", from: "10:00", to: "11:00" })), eventIn("helsinki", { name: "Kevään näyttely", day: "2027-03-01", lastDay: "2027-04-30" }));
+    expect(await without(at, () => [(a) => a.find({ from: "2027-01-01", to: "2027-01-31", area: "Kallio" })])).toBeLessThanOrEqual(6);
+  });
+
+  test("nor does a day that fails in every question that it's a part of", async () => {
+    const at = program({ instead: (host, path) => {
+      const [, from, to] = /start=([\d-]+)&end=([\d-]+)/.exec(path) ?? [];
+      return host === HELSINKI && from! <= "2027-01-20" && to! >= "2027-01-20" ? { status: 500 } : undefined;
+    } });
+    at.hosts.cities.helsinki.push(eventIn("helsinki", { name: "Kevään näyttely", day: "2027-03-01", lastDay: "2027-04-30" }));
+    const about = (from: number, to: number) => (a: Answers) => a.find({ from: addDays("2027-01-20", -from), to: addDays("2027-01-20", to), area: "Kallio" });
+    expect(await without(at, (round) => [about(round % 6, 1 + (round % 5)), about(round % 6, 7 + (round % 5))])).toBeLessThanOrEqual(6);
+  });
+
+  test.each([[ESPOO, 2, "Espoo", "Pulkkapäivä"], ["www.hamhelsinki.fi", 5, "HAM", "Yleisöopastus"], ["korkeasaari.fi", 10, "Korkeasaari", "Keksityn"]] as const)("one request without an answer: %s is back after %i minutes, and that's what it says", async (host, minutes, name, shown) => {
+    const at = program({ after: (h) => (h === host ? Infinity : QUICK) });
+    at.hosts.cities.espoo.push(eventIn("espoo", { name: "Pulkkapäivä", day: "2027-01-05", from: "10:00", to: "11:00" }));
+    const ask = (day: string) => (a: Answers) => (name === "Espoo" ? a.find({ from: day, area: "Espoo" }) : a.news({ venue: name }));
+    const { text } = (await at.all(ask("2027-01-04")))[0]!;
+    const failed = Date.now();
+    at.after = () => QUICK;
+    const told = momentAt(dateOf(failed), /asked again after (\d\d:\d\d)/.exec(text)![1]!)!;
+    expect(told - failed).toBeGreaterThanOrEqual(minutes * MINUTE);
+    expect(told - failed).toBeLessThan((minutes + 1) * MINUTE);
+    vi.setSystemTime(failed + minutes * MINUTE - SECOND);
+    expect((await at.all(ask("2027-01-05")))[0]!.text).toContain("didn't answer");
+    vi.setSystemTime(failed + minutes * MINUTE + SECOND);
+    expect((await at.all(ask("2027-01-05")))[0]!.text).toContain(shown);
   });
 
   test("whoever waits for the same hears it too, and doesn't ask again", async () => {
@@ -256,6 +303,15 @@ describe("after a failure", () => {
     const at = program({ instead: (host) => (host === ESPOO ? { body: "<html>" } : undefined) });
     await at.all(...different(5, "Espoo"));
     expect(asked(at, ESPOO)).toBe(2);
+  });
+
+  test("two failures some minutes apart are each about what was asked", async () => {
+    const at = program({ instead: (host, path) => (host === ESPOO && /start=2027-01-0[45]/.test(path) ? { status: 500 } : undefined) });
+    const [one, two, good] = different(3, "Espoo") as ((a: Answers) => Promise<string>)[];
+    await at.all(one!);
+    vi.advanceTimersByTime(2 * MINUTE + SECOND);
+    expect((await at.all(two!))[0]!.text).toContain("answered with an error (500)");
+    expect((await at.all(good!))[0]!.text).not.toContain("(500)");
   });
 
   test("silence is that at once: the next one would wait as long", async () => {

@@ -166,7 +166,7 @@ describe("an answer that isn't whole says so", () => {
     const at = await program(FRIDAY);
     at.hosts.instead = (h) => (h.host === ESPOO ? "hang up" : undefined);
     const text = await at.answers.find({});
-    expect(text.split("\n")[1]).toBe("NOT ALL: Espoo's event service didn't answer. It's asked again after 10:32. Helsinki's copies of Espoo's events are here instead: they have no ages, and some may be missing.");
+    expect(text.split("\n")[1]).toBe("NOT ALL: Espoo's event service didn't answer. It's asked again after 10:23. Helsinki's copies of Espoo's events are here instead: they have no ages, and some may be missing.");
     expect(text).toContain("Keppihevosajelua");
     at.hosts.instead = () => undefined;
     const before = at.hosts.heard.length;
@@ -253,7 +253,7 @@ describe("an answer that isn't whole says so", () => {
     for (const area of ["Espoo", ""]) {
       const text = await at.answers.find({ area });
       expect(line(text, "koristeita")).toContain("espoo_le:copy");
-      expect(text.split("\n")[1]).toBe("NOT ALL: Espoo's event service answered with an error (500). It's asked again after 10:32. Helsinki's copies of Espoo's events are here instead: they have no ages, and some may be missing.");
+      expect(text.split("\n")[1]).toBe("NOT ALL: Espoo's event service answered with an error (500). It's asked again after 10:31. Helsinki's copies of Espoo's events are here instead: they have no ages, and some may be missing.");
       expect(text).toMatch(/Data: City of Helsinki, CC BY 4\.0; /);
       expect(text).not.toContain("City of Espoo, CC BY");
     }

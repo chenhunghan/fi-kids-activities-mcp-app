@@ -145,7 +145,7 @@ Cities are asked at the same time, one city's pages one after another. Nothing i
 | All other places' events and news, Museot.fi | 6 hours |
 | Helsinki's courses | 12 hours |
 | Places near a district, and their hours | 1 hour |
-| A failure, and an answer that lacks something because of one | 10 minutes, so that asking for all its pages again each time fits into the hour's requests. After an error or an answer that isn't understood it's about what was asked, and about the whole service when a second question fails too, or when nothing came back. One event by its id never closes a service with an error: anybody can make up an id |
+| A failure, and an answer that lacks something because of one | 10 minutes, so that asking for all its pages again each time fits into the hour's requests. After an error or an answer that isn't understood it's about what was asked, and about the whole service, for 2 to 10 minutes, when a second question fails soon after, or when nothing came back: 2 for the cities, 4 to 5 for places with several pages, 10 for the others. One event by its id never closes a service with an error: anybody can make up an id |
 
 Kept in the server's storage: memory is nearly always empty when one person uses it. No question, age or area is kept, and none of them is sent to a source: only the days are, and for `kids_places` the district's point. There's no schedule: the server asks when an assistant does.
 
