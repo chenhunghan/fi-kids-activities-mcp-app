@@ -148,3 +148,5 @@ Cities are asked at the same time, one city's pages one after another. Nothing i
 | A failure, and an answer that lacks something because of one | 10 minutes, so that asking for all its pages again each time fits into the hour's requests. After an error or an answer that isn't understood it's about what was asked, and about the whole service when a second question fails too, or when nothing came back. One event by its id never closes a service with an error: anybody can make up an id |
 
 Kept in the server's storage: memory is nearly always empty when one person uses it. No question, age or area is kept, and none of them is sent to a source: only the days are, and for `kids_places` the district's point. There's no schedule: the server asks when an assistant does.
+
+An answer says when its data was read. The public server says how old it can be at most instead (`atMost` in `src/public/own.ts`), because a time would tell that somebody else had asked for the same.

@@ -6,7 +6,7 @@ An MCP server that tells parents what's on for children in Helsinki, Espoo and V
 
 - Say more than the data does: no price, age or time that isn't given, no "event" made out of a news post, no date read out of running text.
 - Let an empty list stand for a failure. A source that failed, changed its shape or was cut short is named in the answer. Another town than the three is refused.
-- Send anything about the question to a source except the days, or write it down: no age, district or word. The one exception is `kids_places`: it sends the fixed point of the district (`src/points.ts`) and the kind of place. No address is ever asked for, taken or sent. No log.
+- Send anything about the question to a source except the days, or write it down: no age, district or word, and what was given as an event's id only as a hash. The one exception is `kids_places`: it sends the fixed point of the district (`src/points.ts`) and the kind of place. No address is ever asked for, taken or sent. No log.
 - Contact a real service from a test. While developing, fetch a page once, keep it outside the project and work from that. No real event or text goes into this repository.
 - Pass for a browser, run a page's script, or ask more often than `src/data/gate.ts` lets.
 - Open any other page of ateneum.fi or kiasma.fi than their feeds: their robots.txt closes the sites.
@@ -44,7 +44,7 @@ For everybody, `src/public`: a second Worker, without a sign-in and with the sam
 
 - It's a Worker, a class and an object of its own (`wrangler.public.jsonc`, with how to deploy it), and never a setting of a person's own server: one mistake would open that. `test/worker/public/apart.test.ts` keeps them apart. The domain and the list that it's in stay out of this repository.
 - `public.json` (and `public.schema.json`) says what it is, in English and Finnish. The page, the server card and whoever lists the server take their texts from there.
-- `own.ts` has all that's only this project's: the limits' numbers, the sources, and the page's sentence on what's kept (`KEPT`). The other files, and their tests but `kids.test.ts`, name no source, tool or town, so that another project can take them unchanged. Keep it so.
+- `own.ts` has all that's only this project's: the limits' numbers, the sources, the page's sentence on what's kept (`KEPT`), and how an answer says how old it is (`atMost`): never when it was read, but for what everybody gets alike. The other files, and their tests but `kids.test.ts`, name no source, tool or town, so that another project can take them unchanged. Keep it so.
 - `index.ts` refuses what isn't JSON, and a list of several questions, before the object hears of it: one question alone can need 47 of the 50 requests that Cloudflare allows for a request (`test/find.test.ts`).
 - `limits.ts`: requests of a minute from one address, and of an hour from all, only in memory. One address gets half of what the others have left of the hour (`untilShare`). The minute's number is set by the computing time of the dearest question: measure it again when a tool gets dearer. `sharing.ts`: the same share of a source's hour. That's in the storage, because Cloudflare ends an idle object after some seconds, but by one of 64 groups. A source with `alike: true` has none: one reading of it serves everybody. Never write an address to the storage, also not hashed, nor a row for a request: the free plan counts them.
 - What's missing in an answer only because its asker has used up its share isn't kept for the others (`keep` in `gate.ts`).

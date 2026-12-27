@@ -29,6 +29,8 @@ export interface Reader {
   credit: string;
   /** Its short name, when it's a place's own page */
   own?: string;
+  /** What it gives is never older than so many hours */
+  hours: number;
   /**
    * Its events on these days. Throws a Tell, with its name in it, when there's no
    * answer or one that isn't understood: that's never "nothing on".

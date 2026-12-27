@@ -3,7 +3,7 @@ import { type Area, areaAsked } from "./areas.ts";
 import { type Event, fits, original, UNPRICED, withoutOff } from "./data/events.ts";
 import type { Found, Reader } from "./data/reader.ts";
 import { readerOf, type Sources } from "./data/readers.ts";
-import { CHARACTERS, count, isIn, LINES, type Maybe, NAME, REASON, sayAges, sayPrice, unplaced, whyOf } from "./say.ts";
+import { CHARACTERS, count, isIn, LINES, type Maybe, NAME, readAt, REASON, sayAges, type SayRead, sayPrice, unplaced, whyOf } from "./say.ts";
 import { MOST_TEXT, type News, type Post, type VenueName, VENUES, type When } from "./data/venues.ts";
 import { type AskedHobbies, hobbies } from "./hobbies.ts";
 import { type AskedPlaces, places } from "./places.ts";
@@ -60,10 +60,12 @@ interface Line {
 export class Answers {
   private sources: Sources;
   private now: () => number;
+  private sayRead: SayRead;
 
-  constructor(sources: Sources, now: () => number = Date.now) {
+  constructor(sources: Sources, now: () => number = Date.now, sayRead: SayRead = readAt) {
     this.sources = sources;
     this.now = now;
+    this.sayRead = sayRead;
   }
 
   async find(asked: Asked): Promise<string> {
@@ -109,11 +111,12 @@ export class Answers {
     }
 
     const left = [hobbies && count(hobbies, "hobby course"), off && `${off} cancelled`, over.length && `${over.length} already over today`, ...unplaced(then.filter((e) => !e.out && !(e.over !== undefined && e.over <= now)), area)].filter(Boolean);
+    const when = this.sayRead(Math.min(...read.map((r) => r.found.at)), Math.max(...read.map((r) => r.reader.hours)));
     const foot = [
       left.length && `Left out: ${left.join(", ")}.`,
       area?.district && "Museums' and theatres' own events have no district: ask for Helsinki to get them.",
       "Not covered: other towns, Facebook, Tiketti, cinemas, other parishes than Vantaa's and most places' own pages. kids_venue_news has news of museums, kids_places playgrounds and pools, kids_hobbies courses.",
-      `Data: ${sourcesOf(read.map((r) => r.reader))}. Read ${clock(Math.min(...read.map((r) => r.found.at)))}.`,
+      `Data: ${sourcesOf(read.map((r) => r.reader))}. ${when[0]!.toUpperCase()}${when.slice(1)}.`,
     ].filter(Boolean);
     return [...head, "", ...pages[page - 1]!, ...(pages.length > 1 ? [`Page ${page} of ${pages.length}.`, ""] : []), foot.join(" ")].join("\n");
   }
@@ -170,14 +173,14 @@ export class Answers {
       `About: ${d.about ? quote(d.about, DESCRIPTION) : "nothing in the data"}`,
       `Link: ${d.link ?? "none in the data"}`,
       `For children: ${d.marked ? `marked "${d.marked}" in the data` : "the data doesn't say so, only its words"}.${d.organiser ? ` Organiser: ${quote(d.organiser, 100)}` : ""}`,
-      `Data: ${reader.credit}, read ${clock(answer.at)}. Check the link before you go.`,
+      `Data: ${reader.credit}, ${this.sayRead(answer.at, reader.hours)}. Check the link before you go.`,
     ]
       .filter(Boolean)
       .join("\n");
   }
 
-  hobbies = (asked: AskedHobbies): Promise<string> => hobbies(this.sources, asked, this.now());
-  places = (asked: AskedPlaces): Promise<string> => places(this.sources, asked, this.now());
+  hobbies = (asked: AskedHobbies): Promise<string> => hobbies(this.sources, asked, this.now(), this.sayRead);
+  places = (asked: AskedPlaces): Promise<string> => places(this.sources, asked, this.now(), this.sayRead);
 
   async news({ venue, days }: { venue?: Maybe<VenueName>; days?: Maybe<number> }): Promise<string> {
     const names = venue ? [venue] : [...VENUES];

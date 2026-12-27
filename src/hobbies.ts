@@ -1,12 +1,12 @@
 /** kids_hobbies: courses for a season, and how they're said. */
 import { areaAsked } from "./areas.ts";
-import type { Course, Courses } from "./data/courses.ts";
+import { type Course, type Courses, COURSES_KEPT } from "./data/courses.ts";
 import { type Event, fits, original } from "./data/events.ts";
 import { readerOf, type Sources } from "./data/readers.ts";
-import { CHARACTERS, isIn, LINES, type Maybe, NAME, REASON, sayAges, sayPrice, unplaced, whyOf } from "./say.ts";
+import { CHARACTERS, isIn, LINES, type Maybe, NAME, REASON, type SayRead, sayAges, sayPrice, unplaced, whyOf } from "./say.ts";
 import { Tell } from "./tell.ts";
 import { cut } from "./text.ts";
-import { addDays, clock, dateOf, type Day, daysBetween, isDay, sayDay, withYear } from "./when.ts";
+import { addDays, dateOf, type Day, daysBetween, isDay, sayDay, withYear } from "./when.ts";
 
 export interface AskedHobbies {
   area?: Maybe<string>;
@@ -57,7 +57,7 @@ function espooLines(events: Event[], from: Day): Line[] {
   });
 }
 
-export async function hobbies({ courses: coursesFrom, readers }: Pick<Sources, "courses" | "readers">, asked: AskedHobbies, now: number): Promise<string> {
+export async function hobbies({ courses: coursesFrom, readers }: Pick<Sources, "courses" | "readers">, asked: AskedHobbies, now: number, sayRead: SayRead): Promise<string> {
   const today = dateOf(now);
   const area = areaAsked(asked.area);
   if (area?.city === "Vantaa") throw new Tell("Vantaa's hobbies aren't covered: its search, https://harrastukset.vantaa.fi, isn't open to programs. This knows Helsinki's and Espoo's.");
@@ -65,9 +65,10 @@ export async function hobbies({ courses: coursesFrom, readers }: Pick<Sources, "
   if (startsFrom && (!isDay(startsFrom) || daysBetween(today, startsFrom) > MOST_AHEAD)) throw new Tell(`"${startsFrom.slice(0, 20)}" isn't a day within a year. Give it as year-month-day. Today is ${withYear(today)}.`);
   const from = startsFrom && startsFrom > today ? startsFrom : today;
   const [inHelsinki, inEspoo] = [area?.city !== "Espoo", area?.city !== "Helsinki"];
-  const [helsinki, espooFound] = await Promise.allSettled([inHelsinki ? coursesFrom(from) : undefined, inEspoo ? readerOf(readers, "espooevents:").find({ from, to: addDays(from, ESPOO_DAYS) }) : undefined]);
+  const espoo = readerOf(readers, "espooevents:");
+  const [helsinki, espooFound] = await Promise.allSettled([inHelsinki ? coursesFrom(from) : undefined, inEspoo ? espoo.find({ from, to: addDays(from, ESPOO_DAYS) }) : undefined]);
   const missing: string[] = [];
-  const reads: number[] = [];
+  const [reads, hours]: [number[], number[]] = [[], []];
   let [courses, sessions]: [Course[], Event[]] = [[], []];
   if (helsinki.status === "rejected") missing.push(whyOf(helsinki.reason));
   else if (helsinki.value) {
@@ -75,12 +76,14 @@ export async function hobbies({ courses: coursesFrom, readers }: Pick<Sources, "
     courses = it.courses;
     missing.push(...it.missing);
     reads.push(it.at);
+    hours.push(COURSES_KEPT);
   }
   if (espooFound.status === "rejected") missing.push(whyOf(espooFound.reason));
   else if (espooFound.value) {
     sessions = espooFound.value.events.filter((e) => e.out === "hobby" && !(e.over !== undefined && e.over <= now));
     missing.push(...espooFound.value.missing);
     reads.push(espooFound.value.at);
+    hours.push(espoo.hours);
   }
   if (!reads.length) throw new Tell(`Nothing could be looked up. ${missing.join(" ")}`);
 
@@ -114,7 +117,7 @@ export async function hobbies({ courses: coursesFrom, readers }: Pick<Sources, "
       left.length > 0 && `Left out: ${left.join(", ")}.`,
       startsFrom && inEspoo && "Espoo's data has sessions, not when a course began: its lines are of all that go on then.",
       `Not covered: Vantaa (https://harrastukset.vantaa.fi), clubs that aren't in the cities' data.${inHelsinki ? " Helsinki's own search: https://harrastukset.hel.fi." : ""} kids_event has the details and sign-up of one.`,
-      `Data: ${[inHelsinki && "City of Helsinki", inEspoo && "City of Espoo"].filter(Boolean).join(" and ")}, CC BY 4.0, read ${clock(Math.min(...reads))}.`,
+      `Data: ${[inHelsinki && "City of Helsinki", inEspoo && "City of Espoo"].filter(Boolean).join(" and ")}, CC BY 4.0, ${sayRead(Math.min(...reads), Math.max(...hours))}.`,
     ]
       .filter(Boolean)
       .join(" "),

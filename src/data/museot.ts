@@ -66,6 +66,7 @@ export function museotReader(gate: Gate): Reader {
     cities: ["Helsinki", "Espoo", "Vantaa"],
     districts: false,
     credit: "Museot.fi, a museum calendar",
+    hours: 6,
     find: all,
     async one(id) {
       const { at, events } = await all();

@@ -115,6 +115,7 @@ export function heurekaReader(gate: Gate): Reader {
     districts: false,
     credit: `${HEUREKA.credit}'s own site`,
     own: HEUREKA.credit,
+    hours: 6,
     async find({ from, to }): Promise<Found> {
       const programme = await all();
       const events: Event[] = [];

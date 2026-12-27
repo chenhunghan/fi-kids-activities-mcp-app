@@ -125,13 +125,13 @@
       "name": "Ateneum",
       "url": "https://ateneum.fi/",
       "covers": { "en": "News", "fi": "Uutiset" },
-      "licence": { "en": "No licence was found, and the site's robots.txt closes it to programs that it doesn't name. Only the news feed is read, and only when an assistant asks for news", "fi": "Lisenssiä ei löytynyt, ja sivuston robots.txt kieltää sivuston ohjelmilta, joita siinä ei mainita. Sieltä luetaan vain uutissyöte, ja vain kun avustaja kysyy uutisia" }
+      "licence": { "en": "No licence was found, and the site's robots.txt closes it to programs that it doesn't name. Only the news feed is read, and only when an assistant asks for news", "fi": "Lisenssiä ei löytynyt, ja sivuston robots.txt kieltää sivuston käytön ohjelmilta, joita siinä ei mainita. Sieltä luetaan vain uutissyöte, ja vain kun avustaja kysyy uutisia" }
     },
     {
       "name": "Kiasma",
       "url": "https://kiasma.fi/",
       "covers": { "en": "News", "fi": "Uutiset" },
-      "licence": { "en": "No licence was found, and the site's robots.txt closes it to programs that it doesn't name. Only the news feed is read, and only when an assistant asks for news", "fi": "Lisenssiä ei löytynyt, ja sivuston robots.txt kieltää sivuston ohjelmilta, joita siinä ei mainita. Sieltä luetaan vain uutissyöte, ja vain kun avustaja kysyy uutisia" }
+      "licence": { "en": "No licence was found, and the site's robots.txt closes it to programs that it doesn't name. Only the news feed is read, and only when an assistant asks for news", "fi": "Lisenssiä ei löytynyt, ja sivuston robots.txt kieltää sivuston käytön ohjelmilta, joita siinä ei mainita. Sieltä luetaan vain uutissyöte, ja vain kun avustaja kysyy uutisia" }
     },
     {
       "name": "Museot.fi",
@@ -160,7 +160,7 @@
     {
       "name": "Cirko",
       "url": "https://cirko.fi/ohjelmisto/",
-      "covers": { "en": "The circus shows of its series for families", "fi": "Koko perheen sarjan sirkusesitykset" },
+      "covers": { "en": "The circus shows of its series for families", "fi": "Sirkusesitykset koko perheelle suunnatusta sarjasta" },
       "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
     },
     {
@@ -208,7 +208,7 @@
   ],
   "limits": {
     "en": "Free, without an account, and shared by everyone. One internet address or network gets up to 100 requests a minute. All together get 1,500 an hour, and one gets at most half of what the others have left of them. Each source is asked only so often, so in a busy hour an answer can be delayed when nobody has asked about the same days yet. What it knows of the cities' events is up to an hour old, of courses up to 12 hours, and of everything else up to 6.",
-    "fi": "Maksuton, ilman tunnuksia ja kaikille yhteinen. Yhdestä IP-osoitteesta tai verkosta voi tehdä enintään 100 pyyntöä minuutissa. Kaikista yhteensä niitä voi tehdä enintään 1 500 tunnissa, ja yhdestä enintään puolet siitä, mitä muilta on jäänyt käyttämättä. Kustakin lähteestä haetaan tietoja vain rajallisesti, joten vilkkaana hetkenä vastausta voi joutua odottamaan, jos samoista päivistä ei ole vielä kysytty. Tiedot kaupunkien tapahtumista ovat enintään tunnin vanhoja, kursseista enintään 12 tunnin ja muista enintään 6 tunnin."
+    "fi": "Maksuton, ilman tunnuksia ja kaikille yhteinen. Yhdestä IP-osoitteesta tai verkosta voi tehdä enintään 100 pyyntöä minuutissa. Kaikista yhteensä niitä voi tehdä enintään 1 500 tunnissa, ja yhdestä enintään puolet siitä, mitä muilta on jäänyt käyttämättä. Kustakin lähteestä haetaan tietoja vain rajallisesti, joten ruuhka-aikana vastausta voi joutua odottamaan, jos niistä päivistä ei ole vielä kysytty. Tiedot kaupunkien tapahtumista ovat enintään tunnin vanhoja, kursseista enintään 12 tunnin ja muista enintään 6 tunnin."
   },
   "cannot": {
     "en": [
@@ -223,7 +223,7 @@
       "Etsiä muiden kaupunkien tapahtumia tai Vantaan harrastuksia",
       "Kertoa, onko tilaa jäljellä, ostaa lippuja tai ilmoittaa mukaan",
       "Taata, että aika tai hinta pitää paikkansa: katso tapahtuman oma sivu ennen kuin lähdet",
-      "Muistaa lapsiasi: sen tekee avustajasi"
+      "Muistaa lastesi tietoja: ne muistaa avustajasi"
     ]
   },
   "check": {

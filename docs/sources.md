@@ -49,6 +49,7 @@ No compression was used in the answers, though it was offered. `JSON.parse` took
 - A show with many performances can be one event from 9 December to 24 January, with its days only in the text or on its page (seen).
 - `EventRescheduled` says nothing: it's on all of Lippupiste's and nearly all of the culture centres' events. The import program sets it whenever something changed (read). It isn't shown.
 - Cancelled events stay in the list as `EventCancelled`, often with PERUTTU in the name (seen: 21 from 1 December on, series included).
+- Ids are a program's name, a colon, and small letters, digits and hyphens: `helsinki:` with ten of them, `jiiri:` with a UUID, `hkm:wp-1385`, `hko:2-4522` (seen on 27 December 2026: 400 of them, with four requests). Anything else isn't asked for.
 - Ages: 0–0, 0–99 and a highest age of 0 are used for "no limit" (seen). Real ages are rare in Helsinki: 15 of 100 in the January week.
 - Prices are free text for people: "15 €", "0-12€", "15", a sentence, or a web address (seen). One event can have four. `is_free: false` with no price is common. `is_free: true` can mean the entrance only: a free day named the price of one part in its text (seen).
 - A name can be missing in Finnish (seen: Swedish only, English only).
@@ -87,7 +88,7 @@ robots.txt first, then at most 5 requests to each.
 
 HAM's `schedule` gives an entry that lasts for weeks its days, as labels such as `20.1.2027` with the times as text; for others the labels are languages (seen). Of Amos Rex's 50 entries one had a word for children in its title and five more only in their text.
 
-Texts of venues aren't under an open licence. We show a title, a date, a link and at most 300 characters.
+Texts of venues aren't under an open licence. We show the name, days and times, place, price and ages, a link, and at most 300 characters of the text.
 
 ## Museot.fi
 

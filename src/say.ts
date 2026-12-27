@@ -3,6 +3,7 @@ import type { Area } from "./areas.ts";
 import type { Ages, Event } from "./data/events.ts";
 import { Tell } from "./tell.ts";
 import { quote } from "./text.ts";
+import { clock } from "./when.ts";
 
 /** An empty text or null is what assistants send for what they don't use */
 export type Maybe<T> = T | "" | null | undefined;
@@ -23,6 +24,10 @@ export function unplaced(all: Pick<Event, "city" | "areas">[], area: Area | unde
   const [place, district] = [all.filter((e) => !e.city).length, area.district ? all.filter((e) => e.city === area.city && e.areas.length < 2).length : 0];
   return [...(place ? [`${place} whose place isn't given`] : []), ...(district ? [`${district} whose district isn't given`] : [])];
 }
+
+/** How old something is. It was read at a moment, and is never older than so many hours */
+export type SayRead = (at: number, hours: number) => string;
+export const readAt: SayRead = (at) => `read ${clock(at)}`;
 
 /** Any other error isn't told: its text could hold what was asked */
 export function whyOf(reason: unknown): string {

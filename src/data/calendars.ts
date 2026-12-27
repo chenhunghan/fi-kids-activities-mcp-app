@@ -88,6 +88,7 @@ export function calendarReader(gate: Gate, it: Theatre): Reader {
     districts: false,
     credit: `${it.credit}'s own site`,
     own: it.credit,
+    hours: 6,
     find: ({ from, to }) => gate.keep(it, `events ${it.id} ${from} ${to}`, () => load(from, to), ({ broken }) => (broken ? AWAY : 6 * HOUR)),
     async one(id) {
       const number = /^\w+:(\d+)$/.exec(id)?.[1];

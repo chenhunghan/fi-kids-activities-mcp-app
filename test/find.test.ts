@@ -528,7 +528,7 @@ test("a month with thousands of events costs little computing: a name is made co
       },
       short: {}, place: "Talo", placeId: "", city: "Helsinki", areas: ["helsinki"], day: SATURDAY, series: false, free: true, prices: [], paid: false, why: "keyword",
     }));
-  const readers = [0, 300].map((from): Reader => ({ prefixes: ["made"], cities: ["Helsinki"], districts: false, credit: "Made", find: async () => ({ at: 0, events: events(from), missing: [], broken: false }), one: async () => undefined }));
+  const readers = [0, 300].map((from): Reader => ({ prefixes: ["made"], cities: ["Helsinki"], districts: false, hours: 6, credit: "Made", find: async () => ({ at: 0, events: events(from), missing: [], broken: false }), one: async () => undefined }));
   const answers = new Answers({ readers } as unknown as Sources, () => Date.parse(FRIDAY));
   expect(await answers.find({})).toContain("Found 600 on these days");
   expect(looked).toBeLessThan(600 * 30);

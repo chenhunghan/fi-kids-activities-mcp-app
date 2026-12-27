@@ -73,6 +73,7 @@ export function parishReader(gate: Gate): Reader {
     districts: false,
     credit: `${PARISH.credit}'s own site`,
     own: PARISH.credit,
+    hours: 6,
     find,
     // Its day is in the id: that day's list has it
     async one(id) {

@@ -157,6 +157,7 @@ export function venueReader(venues: Venues, name: (typeof WITH_DATES)[number]): 
     districts: false,
     credit: `${name}'s own site`,
     own: name,
+    hours: 6,
     async find() {
       const { at, posts, missing, broken } = await venues.news(name);
       const events = posts.flatMap((post) =>

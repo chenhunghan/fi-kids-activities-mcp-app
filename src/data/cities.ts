@@ -136,6 +136,7 @@ export class City implements Reader {
   readonly cities: CityName[];
   readonly districts: boolean;
   readonly credit: string;
+  readonly hours = 1;
   readonly instead?: NonNullable<Reader["instead"]>;
   private gate: Gate;
   private city: Api;

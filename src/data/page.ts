@@ -97,6 +97,7 @@ export function pageReader(gate: Gate, it: Source, url: string, read: (body: str
     districts: false,
     credit: `${it.credit}'s own site`,
     own: it.credit,
+    hours: 6,
     find: all,
     async one(id) {
       const { at, events } = await all();

@@ -6,7 +6,7 @@ What's known on 27 December 2026. The facts about each source are in [sources.md
 
 Both versions, in tests against an imitation of every service: the five tools, sign-in, settings, updates, restarts, and services that fail, are slow or give something else than was asked.
 
-The public server (`src/public`) too, in the same kind of tests: the same tools and answers without a sign-in, its limits, its page and its server card. It has never been deployed.
+The public server (`src/public`) too, in the same kind of tests: the same tools and answers without a sign-in, but for the time at which something was read, its limits, its page and its server card. It has never been deployed.
 
 ## Seen on the real services
 

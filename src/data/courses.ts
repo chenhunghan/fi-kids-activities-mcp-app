@@ -40,6 +40,8 @@ export interface Courses {
 
 /** Courses that begin within so many days are there too */
 const AHEAD = 60;
+/** Hours. They change seldom, and are many */
+export const COURSES_KEPT = 12;
 /** 767 in December 2026. A page took two to four seconds */
 const MOST_PAGES = 8;
 
@@ -106,5 +108,5 @@ export const coursesFrom = (gate: Gate, from: Day): Promise<Courses> =>
       const said = missing?.replace(/events/, "courses");
       return { at, courses: [...courses.values()], missing: [...(said ? [`${said} The ones that began longest ago are missing.`] : []), ...(odd ? [`${odd} of Helsinki's courses couldn't be read.`] : [])], broken: failed === true };
     },
-    ({ broken }) => (broken ? AWAY : 12 * HOUR),
+    ({ broken }) => (broken ? AWAY : COURSES_KEPT * HOUR),
   );

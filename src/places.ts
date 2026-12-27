@@ -3,10 +3,10 @@ import { CITIES, cityOf, partsOf } from "./areas.ts";
 import { type Hours, type Kind, KINDS, linesFor, type Spot } from "./data/nearby.ts";
 import type { Sources } from "./data/readers.ts";
 import { type Point, points } from "./points.ts";
-import { type Maybe, NAME, whyOf } from "./say.ts";
+import { type Maybe, NAME, type SayRead, whyOf } from "./say.ts";
 import { Tell } from "./tell.ts";
 import { cut, quote } from "./text.ts";
-import { clock, dateOf, type Day, daysBetween, holidayOn, isDay, sayDay, sayLongDay, withYear } from "./when.ts";
+import { dateOf, type Day, daysBetween, holidayOn, isDay, sayDay, sayLongDay, withYear } from "./when.ts";
 
 export interface AskedPlaces {
   area?: Maybe<string>;
@@ -55,7 +55,7 @@ function inItsWords(text: string[], day: Day): string {
 /** The same house twice in the data is one place */
 const once = (spots: Spot[]): Spot[] => spots.filter((s, i) => !s.address || spots.findIndex((o) => o.address === s.address && o.link === s.link) === i);
 
-export async function places({ nearby }: Pick<Sources, "nearby">, asked: AskedPlaces, now: number): Promise<string> {
+export async function places({ nearby }: Pick<Sources, "nearby">, asked: AskedPlaces, now: number, sayRead: SayRead): Promise<string> {
   const today = dateOf(now);
   const point = pointOf(asked.area ?? "");
   const day = asked.day || today;
@@ -93,7 +93,7 @@ export async function places({ nearby }: Pick<Sources, "nearby">, asked: AskedPl
       shown.some((g) => g.kind === "rink" || g.kind === "sledding_hill") && `A rink or hill needs frost: its condition is there only when someone wrote it down in the last days, and without one it isn't known.`,
       special && `${sayLongDay(day)} is ${special}, a public holiday, and hours in a place's own words can be those of a usual day.`,
       "Hours can change: check the link before you go.",
-      `Data: Service Map of Helsinki, Espoo and Vantaa, CC BY 4.0${ids.length && !missing ? ", and Helsinki's opening hours service" : ""}, read ${clock(at)}.`,
+      `Data: Service Map of Helsinki, Espoo and Vantaa, CC BY 4.0${ids.length && !missing ? ", and Helsinki's opening hours service" : ""}, ${sayRead(at, 1)}.`,
     ]
       .filter(Boolean)
       .join(" "),

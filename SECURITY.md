@@ -35,14 +35,14 @@ It only reads, and only when an assistant asks, which can be in a routine. The c
 
 | What | Until |
 | --- | --- |
-| The children's events of the days you asked for, and events you opened. They're public. They show which days you asked about | An hour |
+| The children's events of the days you asked for, and events you opened. They're public. They show which days you asked about. What was given as an event's id isn't written down, only a hash of it | An hour |
 | Museums' and other places' events and news | 6 hours |
 | Helsinki's courses | 12 hours |
 | Places near a district, and their hours. The name it's kept under doesn't show the district, but the places do | An hour |
 | How often a service was asked, and until when it's left alone | A day |
 | On Cloudflare: wrong PINs and new connections, with the internet address they came from, and which assistants you disconnected | A day, and 61 days for the last |
 
-What has ended isn't used any more. It's deleted when something new is written, so on a server that nobody asks anything it stays longer.
+What has ended isn't used any more. It's deleted when something new is written, so on a server that nobody asks anything it stays longer. Cloudflare can restore what was deleted for up to 30 days, for whoever can sign in to that account.
 
 ## On your own computer
 
@@ -68,9 +68,10 @@ The program has no address of its own: only the assistant that started it can ta
 The code also has a second server, for everybody and without a sign-in (`src/public`). It's no part of your own copy, and no setting opens yours. What's different there:
 
 - **Anybody can ask it.** It has no PIN and no key, it knows nobody, and it gives everyone the same answers.
-- **What it keeps isn't encrypted.** It's in a Durable Object inside the EU, for as long as the table above says, and whoever runs the server can read it: the events, courses and news that were read, with the days they were asked for, the events that somebody opened by their ids, and the places near a district with their hours, which show which district it was. An answer says when its data was read. So anyone can see that somebody asked about those days, that event or that district in the last hour, for some sources in the last hours, but not who. An age, words and a district's name are never written down.
+- **What it keeps isn't encrypted.** It's in a Durable Object inside the EU, for as long as the table above says, and whoever runs the server can read it: the events, courses and news that were read, with the days they were asked for, the events that somebody opened, and the places near a district with their hours, which show which district it was. An age, words, a district's name and what was given as an event's id are never written down.
+- **An answer says how old its data can be, not when it was read,** except the news, which are read for everybody at once. A time would show that somebody else had asked for the same. Others can still tell it sometimes, but never who it was: a kept answer comes faster, and one that lacks something says when that's asked for again.
 - **It doesn't write down who asks.** To count requests it has internet addresses in memory only, for up to an hour. One address gets 100 requests a minute. All together get 1,500 an hour, and one address at most half of what the others have left of them. IPv6 addresses that begin with the same 48 bits count as one.
-- **It writes down when one of 64 groups of addresses made it ask a source** whose answer depends on the question, such as a city's events, so that one caller gets at most half of what the others have left of an hour's requests. That counts for an hour, and is deleted within two, or later if nobody asks for anything new. Together with the time of what was read it shows which group that was read for, and not who.
+- **It writes down when one of 64 groups of addresses made it ask a source** whose answer depends on the question, such as a city's events, so that one caller gets at most half of what the others have left of an hour's requests. That counts for an hour, and is deleted within two, or later if nobody asks for anything new. Cloudflare can restore it for up to 30 days after that. Together with the time of what was read it shows which group that was read for, and not who.
 - **The counts of requests begin anew when its object ends,** which Cloudflare does after some seconds without a request, and at each deployment. The counts of what the sources were asked don't.
 - **The limits aren't a protection against a flood.** A refused request costs a part of the day too, so whoever runs one has to set a limit in front of it, at Cloudflare (`wrangler.public.jsonc`). That one stops only an address that asks very often within seconds. Against slow requests from several addresses there's only the half share: a few leave something for the others, but about a dozen can use up most of an hour, and everybody else is refused for the rest of it.
 - **Another website can't ask it through your browser:** it takes only JSON, and gives no other site leave to send that.
