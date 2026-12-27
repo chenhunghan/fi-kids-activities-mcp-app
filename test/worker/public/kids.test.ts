@@ -30,7 +30,7 @@ test("has the same tools as a person's own server, gives the same answers, and a
     const [a, b] = await Promise.all([answerOf(mine, name, args), answerOf(theirs, name, args)]);
     // But not when it was read: that would say when somebody else has asked for it
     const untimed = b.text.map((text) => text.replace(/at most (?:an hour|\d+ hours) old/i, (said) => (said.startsWith("A") ? "Read" : "read")));
-    expect(untimed.join() === b.text.join()).toBe(b.isError || name === "venue_news");
+    expect(untimed.join() === b.text.join()).toBe(b.isError);
     expect({ ...b, text: untimed }).toEqual(a);
   }
   const heard = (hosts: typeof at.hosts) => hosts.heard.map((h) => `${h.method} ${h.host}${h.path} ${h.headers["user-agent"]} ${h.headers["accept"]}`).sort();
@@ -46,6 +46,8 @@ test("an answer is the same whether somebody has asked for it before or not, and
     [(a) => a.event({ id: "ham:501" }), ", at most 6 hours old."],
     [(a) => a.hobbies({ area: "Espoo" }), ", at most an hour old."],
     [(a) => a.hobbies({}), ", at most 12 hours old."],
+    [(a) => a.news({ venue: "Kiasma" }), ", at most 6 hours old."],
+    [(a) => a.news({}), ", at most 6 hours old."],
     [(a) => a.places({ area: "Tapiola", kind: "youth_centre" }), ", at most an hour old."],
   ];
   for (const [question, says] of asked) {
@@ -66,6 +68,7 @@ test("what's said of how old something can be is true", async () => {
   const days = { from: "2026-12-26", to: "2026-12-27" };
   const all: [name: string, hours: number, read: () => Promise<{ at: number }>][] = [
     ...at.readers.map((r): [string, number, () => Promise<{ at: number }>] => [r.credit, r.hours, () => r.find(days)]),
+    ["news", 6, () => at.venues.news("Kiasma")],
     ["courses", COURSES_KEPT, () => at.courses(days.from)],
     ["places", 1, () => at.nearby.near(points()[0]!, "library")],
   ];

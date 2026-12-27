@@ -28,7 +28,7 @@ export const KEPT = {
   fi: "Lähteiden vastaukset säilytetään jonkin aikaa seuraavaa kysyjää varten. Merkintöjen ajoista voi siis päätellä, minkä ryhmän kysymystä varten jotakin haettiin, mutta ei sitä, kuka kysyi. Säilytetyistä tiedoista näkee, mistä päivistä on kysytty, mitä tapahtumia on avattu, minkä paikkojen uutisia on luettu ja millaisia paikkoja minkäkin kaupunginosan läheltä on etsitty. Lapsen ikää tai hakusanoja niistä ei näy koskaan. Säilytetty vastaus tulee nopeammin, joten muut voivat joskus päätellä, että joku on kysynyt samaa äskettäin, mutta eivät sitä, kuka.",
 };
 
-/** Not when it was read, which would show when somebody else has asked for the same. The news are read for everybody at once, and keep their time */
+/** Not when it was read, which would show when somebody else has asked for the same. */
 export const atMost: SayRead = (_, hours) => `at most ${hours === 1 ? "an hour" : `${hours} hours`} old`;
 
 /** Makes a server for each request, with the same tools as a person's own */

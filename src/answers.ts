@@ -9,7 +9,7 @@ import { type AskedHobbies, hobbies } from "./hobbies.ts";
 import { type AskedPlaces, places } from "./places.ts";
 import { Tell } from "./tell.ts";
 import { cut, quote } from "./text.ts";
-import { addDays, type AskedDays, clock, dateOf, type Day, type Days, daysAsked, daysBetween, sayDay, sayLongDay, saySpan } from "./when.ts";
+import { addDays, type AskedDays, dateOf, type Day, type Days, daysAsked, daysBetween, sayDay, sayLongDay, saySpan } from "./when.ts";
 
 export interface Asked extends AskedDays {
   area?: Maybe<string>;
@@ -204,7 +204,7 @@ export class Answers {
       [
         only.length && `${only.join(" and ")}: only their news. Their workshops are on ${only.map((n) => `https://${n.toLowerCase()}.fi`).join(" and ")}, which this server doesn't read: look there if you can search the web.`,
         "Not covered: other places, such as Taidehalli, whose events kids_find has as far as Museot.fi lists them.",
-        `From the places' own sites, read ${clock(Math.min(...read))}.`,
+        `From the places' own sites, ${this.sayRead(Math.min(...read), 6)}.`,
       ]
         .filter(Boolean)
         .join(" "),
