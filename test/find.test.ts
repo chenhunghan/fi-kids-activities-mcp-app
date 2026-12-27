@@ -457,6 +457,9 @@ describe("a cancelled event", () => {
     ["the same, of one that's cancelled without saying so in its name", [paja("Lumipaja", { status: "EventCancelled" })], [{ name: "Lumipaja", days: "26.12.2026 - 27.12.2026" }], ["museot:801"]],
     ["another day", [paja("PERUTTU: Lumipaja", { day: "2026-12-25" })], [{ name: "Lumipaja" }], ["museot:801"]],
     ["one at another museum", [paja("PERUTTU: Lumipaja")], [{ name: "Lumipaja", museum: "Suomen kello- ja korumuseo Kruunu" }], ["museot:801"]],
+    // Its name has the place of one of them, which says nothing about the other one
+    ["one at another museum, which is named after the first one's", [paja("PERUTTU: Keksin lumipaja")], [{ name: "Keksin lumipaja", museum: "Suomen kello- ja korumuseo Kruunu" }], ["museot:801"]],
+    ["the next day, of which only one source knows", [paja("PERUTTU: Lumipaja"), there("Lumipaja")], [{ name: "Lumipaja", days: "26.12.2026 - 27.12.2026" }], ["museot:801"]],
     ["one that says no place", [paja("PERUTTU: Lumipaja", {}, "")], [{ name: "Lumipaja" }], ["museot:801"]],
     ["one that's called something else", [paja("PERUTTU: Lumipaja")], [{ name: "Iso lumipaja" }, { name: "Lumipaja vauvoille" }], ["museot:801", "museot:802"]],
     ["the same one at another time", [paja("PERUTTU: Lumipaja"), paja("Lumipaja", { id: "espooevents:later", from: "14:00", to: "15:00" })], [{ name: "Lumipaja" }], ["espooevents:later"]],
@@ -473,6 +476,7 @@ describe("a cancelled event", () => {
   test.each([
     ["PERUTTU/CANCELLED: Lumipaja"], ["Peruttu / Inställt Lumipaja"], ["PERUTTU Lumipaja"], ["Peruttu! Lumipaja"], ["(Peruttu) Lumipaja"], ["[Peruttu] Lumipaja"], ["Peruttu – Lumipaja"],
     ["Lumipaja PERUTTU"], ["Lumipaja 26.12. PERUTTU"], ["Lumipaja (peruttu)"], ["Lumipaja - peruttu"], ["Lumipaja: Peruttu"], ["Lumipaja / cancelled"], ["Lumipaja PERUTTU/CANCELLED!"],
+    ["Peruttu: Lumipaja (cancelled)"], ["PERUTTU Lumipaja PERUTTU"],
   ])("can be called %s", async (name) => {
     expect(await listed([paja(name)], [{ name: "Lumipaja" }])).toEqual([[], 1]);
   });

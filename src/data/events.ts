@@ -182,12 +182,12 @@ const OFF = (() => {
   const words = `${word}(?:\\s*/\\s*${word})*(?!\\p{L})`;
   // The longest first: a slash between two of them is also a sign
   const both = `${word}(?:\\s*/\\s*${word})+(?!\\p{L})`;
-  const signed = new RegExp(`^${none}(?:${both}|${words}(?=\\s*${sign}))|(?:${sign}\\s*${words}|(?<!\\p{L})${words}(?=\\s*${sign}))${none}$`, "iu");
+  const signed = new RegExp(`^${none}(?:${both}|${words}(?=\\s*${sign}))|(?:${sign}\\s*${words}|(?<!\\p{L})${words}(?=\\s*${sign}))${none}$`, "giu");
   const capitals = words.replaceAll(word, "(?:PERU(?:TTU|UTETTU|UTUNUT)|CANCELL?ED|INSTÄLL[DT])");
-  return [signed, new RegExp(`^${none}${capitals}|(?<!\\p{L})${capitals}${none}$`, "u")];
+  return [signed, new RegExp(`^${none}${capitals}|(?<!\\p{L})${capitals}${none}$`, "gu")];
 })();
 /** "PERUTTU: Lumipaja", which is how all of them say it */
-export const saysOff = (name: Words): boolean => Object.values(name).some((n) => OFF.some((off) => off.test(n)));
+export const saysOff = (name: Words): boolean => Object.values(name).some((n) => OFF.some((off) => n.search(off) >= 0));
 export const withoutOff = (name: string): string => OFF.reduce((text, off) => text.replace(off, ""), name);
 export const isOff = (raw: Raw): boolean => ["EventCancelled", "EventPostponed"].includes(String(raw["event_status"])) || saysOff(wordsOf(raw["name"]));
 

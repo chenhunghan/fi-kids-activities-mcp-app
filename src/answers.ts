@@ -234,7 +234,7 @@ const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N
 /** "Tikkurila" and "Tikkurilan" */
 const alike = (a: string, b: string): boolean => a === b || (Math.min(a.length, b.length) > 3 && (a.startsWith(b) || b.startsWith(a)));
 /** Whether two sources can mean the same place. Undefined when one of them names none */
-function samePlace(a: Event, b: Event): boolean | undefined {
+function samePlace(a: Event, b: Event, { byName = true } = {}): boolean | undefined {
   const [one, other] = [a, b].map((e) => (e.place === "place not given" ? "" : e.place.toLowerCase())) as [string, string];
   if (!one || !other) return undefined;
   if (one === other) return true;
@@ -242,6 +242,7 @@ function samePlace(a: Event, b: Event): boolean | undefined {
   const kinds = [one, other].map((p) => [...p.matchAll(KIND)].map((m) => m[1]!)) as [string[], string[]];
   const [mine, theirs] = [one, other].map((p) => wordsIn(p).filter((w) => !COMMON.test(w))) as [string[], string[]];
   if (mine.some((w) => theirs.some((v) => alike(w, v)))) return !kinds[0].length || !kinds[1].length || kinds[0].some((k) => kinds[1].includes(k));
+  if (!byName) return false;
   // An event that's called after its place is there, whatever else the other source calls it
   const name = wordsIn(original(a.name) ?? "");
   return [...mine, ...theirs].some((w) => w.length > 3 && name.some((n) => alike(n, w)));
@@ -259,10 +260,14 @@ const isOff = (e: Event): boolean => e.out === "off";
 function isCalledOff(off: Event, e: Event): boolean {
   if (off.city !== e.city || plainName(off) !== plainName(e) || e.day < off.day || lastDayOf(e) > lastDayOf(off)) return false;
   if (off.ages && e.ages && sayAges(off.ages) !== sayAges(e.ages)) return false;
-  return (!off.time || !e.time || off.time === e.time) && samePlace(off, e) === true;
+  return (!off.time || !e.time || off.time === e.time) && samePlace(off, e, { byName: false }) === true;
 }
 /** The same event comes once, also when two sources have it, or one of them twice. The first one stays. */
-function merged(lists: Event[][]): Event[] {
+function merged(all: Event[][]): Event[] {
+  // A source that has it once more, and not as cancelled, knows better
+  const off = all.flatMap((list) => list.filter((e) => isOff(e) && !list.some((o) => !isOff(o) && isCalledOff(e, o))));
+  // Before anything else, or a cancelled day would hide another source's entry that goes on after it
+  const lists = all.map((list) => list.filter((e) => isOff(e) || !off.some((o) => isCalledOff(o, e))));
   const ids = new Set<string>();
   const starts = new Set<string>();
   const kept: Event[] = [];
@@ -280,9 +285,7 @@ function merged(lists: Event[][]): Event[] {
       kept.push(e);
     }
   }
-  // A source that has it once more, and not as cancelled, knows better
-  const off = lists.flatMap((list) => list.filter((e) => isOff(e) && !list.some((o) => !isOff(o) && isCalledOff(e, o))));
-  return kept.filter((e) => isOff(e) || !off.some((o) => isCalledOff(o, e)));
+  return kept;
 }
 
 function rest(e: Event): string {
