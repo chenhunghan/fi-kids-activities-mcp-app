@@ -28,12 +28,19 @@ const DESCRIPTION = 1500;
 /** Of a source without an open licence, in a list */
 const FIRST_WORDS = 120;
 
+/** Every event of one source is compared with those of the others, and for a month that's a million times */
+const plainNames = new WeakMap<Event, string>();
 /** For comparing names: without its signs, and without a date at its end */
-const plainName = (e: Event): string =>
-  (original(e.name) ?? "")
+const plainName = (e: Event): string => {
+  const known = plainNames.get(e);
+  if (known !== undefined) return known;
+  const name = (original(e.name) ?? "")
     .toLowerCase()
     .replace(/\s*(?:\p{L}{2}\s*)?\d{1,2}\.\s?\d{1,2}\.(?:\d{4})?\s*$/u, "")
     .replace(/[^\p{L}\p{N}]/gu, "");
+  plainNames.set(e, name);
+  return name;
+};
 const isLong = (e: Event): boolean => e.lastDay !== undefined && daysBetween(e.day, e.lastDay) >= FEW_DAYS;
 const lastDayOf = (e: Event): Day => e.lastDay ?? e.day;
 /** Weekly mornings with the playground's own people, and a parish's clubs: more than half of all there is on weekdays */

@@ -1,5 +1,9 @@
 /** kids_find: what comes in, what's left out, in which order, and what it says when something is missing. */
 import { describe, expect, test } from "vitest";
+import { Answers } from "../src/answers.ts";
+import type { Event } from "../src/data/events.ts";
+import type { Reader } from "../src/data/reader.ts";
+import type { Sources } from "../src/data/readers.ts";
 import { addDays } from "../src/when.ts";
 import { ESPOO, HELSINKI } from "./emulator/hosts.ts";
 import type { Show } from "./emulator/places.ts";
@@ -460,6 +464,23 @@ test("with an area, events that don't say where they are are counted", async () 
   expect(line(await at.answers.find({}), "Paikaton")).toContain("place not given");
   for (const area of ["Helsinki", "Vantaa", "Kallio"]) expect(await at.answers.find({ area }), area).toMatch(/Left out: .*\b1 whose place isn't given/);
   expect(await at.answers.find({})).not.toContain("whose place");
+});
+
+test("a month with thousands of events costs little computing: a name is made comparable once, not for each pair", async () => {
+  let looked = 0;
+  const events = (from: number): Event[] =>
+    Array.from({ length: 300 }, (_, i) => ({
+      id: `made:${from + i}`,
+      get name() {
+        looked++;
+        return { fi: `Paja ${from + i}` };
+      },
+      short: {}, place: "Talo", placeId: "", city: "Helsinki", areas: ["helsinki"], day: SATURDAY, series: false, free: true, prices: [], paid: false, why: "keyword",
+    }));
+  const readers = [0, 300].map((from): Reader => ({ prefixes: ["made"], cities: ["Helsinki"], districts: false, credit: "Made", find: async () => ({ at: 0, events: events(from), missing: [], broken: false }), one: async () => undefined }));
+  const answers = new Answers({ readers } as unknown as Sources, () => Date.parse(FRIDAY));
+  expect(await answers.find({})).toContain("Found 600 on these days");
+  expect(looked).toBeLessThan(600 * 30);
 });
 
 test("the most that one question can ask of all services stays under the 50 that Cloudflare's free plan allows", async () => {
