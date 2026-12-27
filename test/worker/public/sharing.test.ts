@@ -176,6 +176,16 @@ test("what's older than an hour takes nothing from a share, also when newer time
   expect(at.sent).toBe(source.most);
   at.clock.at += 1;
   expect((await at.all(source, ONE))[0]).toBe(Math.ceil(source.most / 2) - 1);
+
+  // Nor is it told as a full hour, when only this caller has to wait
+  const later = sharing();
+  for (let i = 0; i < 2; i++) await later.ask(source, OTHERS[0]!);
+  later.clock.at += 30 * MINUTE;
+  await later.all(source, ONE);
+  for (const other of OTHERS) await later.all(source, other);
+  expect(later.sent).toBe(source.most);
+  later.clock.at += 30 * MINUTE;
+  expect(await later.all(source, ONE)).toEqual([0, expect.stringContaining("have used their share")]);
 });
 
 test("when somebody asked is deleted within two hours, once anybody asks for something new, as the page says", async () => {
