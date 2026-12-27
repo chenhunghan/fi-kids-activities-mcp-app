@@ -133,7 +133,7 @@ Data: City of Espoo, CC BY 4.0, read 10:21. Check the link before you go.
 | | 8 pages of 100 for Helsinki's courses; 2 of 50 for Sampo and Raatikko, 4 of 10 for the church in Vantaa |
 | Waiting | 25 seconds for a page of a city, 20 for one event there, 10 for anything else. A question that has taken 35 seconds, also waiting for its turn, asks for nothing more, so none lasts longer than 45. A source that didn't answer, or couldn't be asked in time, is named |
 | At once | 6 requests for one question, as many as Cloudflare lets wait at the same time |
-| Requests | 60 an hour to each city, the Service Map and the opening hours; 24 to Sampo and Raatikko, 30 to the church in Vantaa, 12 to every other |
+| Requests | 60 an hour to each city, the Service Map and the opening hours; 24 to Sampo and Raatikko, 30 to the church in Vantaa, 12 to every other. The public server has the same for everybody together: [what a busy hour asks](sources.md#what-a-busy-hour-asks) |
 
 Cities are asked at the same time, one city's pages one after another. Nothing is asked again by itself.
 

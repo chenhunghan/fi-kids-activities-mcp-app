@@ -101,7 +101,7 @@ Texts of venues aren't under an open licence. We show a title, a date, a link an
 
 ## Heureka, theatres, small museums, the parishes in Vantaa, NetTicket
 
-Seen on 25 December 2026, two or three requests each, and once more through the finished program. None of them closes in robots.txt what's read. Terms weren't searched for page by page, and no ban was met. None has an open licence that we found, so only a title, dates, a link and a short text are shown.
+Seen on 25 December 2026, two or three requests each, and once more through the finished program. None of them closes in robots.txt what's read. None has an open licence that we found, so only a title, dates, a link and a short text are shown.
 
 | Source | Address | What's read | Size |
 | --- | --- | --- | --- |
@@ -139,3 +139,38 @@ Seen on 25 December 2026, two or three requests each, and once more through the 
 - The id after `tprek:` is the Service Map's. One that it doesn't know is left out without a word, and `opening_hours` can be empty (seen): then the place's own text is shown, in quotes.
 - Espoo's libraries, playgrounds with staff and swimming halls were there too (seen for Tapiola). Vantaa wasn't tried.
 - `resource_state` is `open`, `closed` or `self_service` (seen). Any other is shown as it's written.
+
+## Licences
+
+Looked for on 27 December 2026, on each front page and on the pages with terms that it links to, because the public server (`src/public`) passes on what it reads to anyone. **None forbids that.** What `public.json` says about each source comes from here.
+
+| Source | Licence | What was seen |
+| --- | --- | --- |
+| Helsinki's and Espoo's event services, the Service Map | CC BY 4.0 | On Helsinki Region Infoshare, for [Helsinki](https://hri.fi/data/dataset/linked-events-tapahtumarajapinta), [Espoo](https://hri.fi/data/dataset/espoon-tapahtumarajapinta) and the [Service Map](https://hri.fi/data/dataset/helsingin-kaupungin-palvelurekisterin-rest-rajapinta) (read as a search result's summary) |
+| Opening hours (Hauki) | none found | Only its code has one, MIT |
+| Ateneum, Kiasma | none found | Their robots.txt closes the sites to programs that it doesn't name. The museums' open data is about their collections, not their news |
+| HAM | none found | Its page with terms is about cookies and liability |
+| Museot.fi, NetTicket | none found | Their terms are for the Museum Card, and for buying tickets |
+| Raatikko | none found | "Kaikki oikeudet pidätetään": all rights are reserved |
+| Amos Rex, Cirko, Aviation Museum, Kapsäkki | none found | A copyright line only |
+| Heureka, Korkeasaari, Merkki, Sampo, Hurjaruuth, Svenska Teatern, Theatre Museum, the church in Vantaa | none found | Nothing about it |
+
+## What a busy hour asks
+
+The limits in `src/data/gate.ts` were set for one family. The public server has the same ones for everybody, because what one person asked for is there for the next one, for an hour or longer.
+
+- **One list for everybody:** the museums, Heureka, Cirko, Hurjaruuth, Svenska Teatern, NetTicket and all the news are read at most 12 times an hour, and usually once in 6 hours, however many ask.
+- **By days:** a city's events are read once an hour for each choice of days. Most people ask for today, tomorrow, the weekend or next week. Sampo, Raatikko and the parishes have the same choices, for 6 hours.
+- **By event or district:** each event that somebody opens is one request to its city, and each district two, to the Service Map and the opening hours.
+
+So Helsinki's 60 requests an hour are used up first. An imitated hour on 27 December 2026, with as many events a day as were seen on 25 December, and habits that are a guess: nine of ten families choose the weekend (half of them), today, tomorrow or next week, one of ten its own days. Six of ten then open an event, a quarter asks about a district, and one in seven about hobbies.
+
+| Families in the hour | Their answers with nothing missing | Events that opened | The same when all come from one address |
+| --- | --- | --- | --- |
+| 40 | all | all | 35 of 40, and 15 of 22 events |
+| 80 | 76 | 35 of 37 | 72, and 21 of 37 |
+| 160 | 147 | 61 of 74 | 143, and 31 of 74 |
+
+- When three of ten choose their own days, 160 families get 127 answers with nothing missing, and 83 from one address.
+- The other answers name what's missing and say when to ask again. Some assistants' companies send everybody's requests from few addresses, so they meet this first. Helsinki's courses are 8 requests at once, which one address can seldom get after others have asked from it.
+- The limits stay as they are until one is seen to be full. The next step then is a higher one for Helsinki's events in the public server: 120 an hour would be one request in 30 seconds.

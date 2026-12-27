@@ -1,10 +1,12 @@
 # Status
 
-What's known on 25 December 2026. The facts about each source are in [sources.md](sources.md), the rules in [design.md](design.md).
+What's known on 27 December 2026. The facts about each source are in [sources.md](sources.md), the rules in [design.md](design.md).
 
 ## Works
 
 Both versions, in tests against an imitation of every service: the five tools, sign-in, settings, updates, restarts, and services that fail, are slow or give something else than was asked.
+
+The public server (`src/public`) too, in the same kind of tests: the same tools and answers without a sign-in, its limits, its page and its server card. It has never been deployed.
 
 ## Seen on the real services
 
@@ -37,11 +39,22 @@ The answers that the services gave, saved, put through the finished Worker on a 
 | 8 MB for one value in the storage (Durable Objects) | under 4 MB with 800 events of the longest texts, in a test. One that didn't fit would be answered and not kept |
 | 100,000 requests a day, 13,000 GB-s a day ([prices](https://developers.cloudflare.com/durable-objects/platform/pricing/)) | A question that waits 45 seconds, the longest there is, is 6 GB-s |
 
+The public server, measured in the same way on 27 December 2026, with 1,700 events of a month kept in all three cities:
+
+| What | Ours |
+| --- | --- |
+| The dearest question, a month in all cities, with everything kept | 25 ms on the processor. The first one, which reads it all: 0.1 s for these small ones, 0.4 s for the real answers above |
+| Any other question, and the smallest request | 1 to 7 ms, and under 1 ms |
+| Requests of an assistant that connects and asks one question | 3, or 4 with the older protocol |
+| Requests a day at most, of the account's 100,000 | 36,000: 1,500 an hour |
+| Rows written for each request to a source. The free plan has 100,000 a day for the account | 4, so 49,000 a day if every source were asked as often as its limit lets it. A question whose events are kept writes none |
+| GB-s of an object that's awake all day, of the account's 13,000 | 11,000 if it's never quiet for a whole day. Several servers in one account share the 13,000, as they do the requests and the rows |
+
 Cloudflare's pages were read on 25 December 2026. So all sources fit, and none was left out for it. The least room is in the 50 requests: 3 are left, so a new source of events should cost one, and after three of them another source has to read fewer pages.
 
 ## Guessed
 
-- That Cloudflare's free plan is enough. It has never been deployed.
+- That Cloudflare's free plan is enough on a busy day.
 - That Museot.fi shows only the next day of an event that's repeated.
 - That the table of museums has all in the region that ever have something for families.
 - That HAM's and Amos Rex's lists go on taking 100 and 50 a page.
