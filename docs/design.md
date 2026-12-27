@@ -58,7 +58,7 @@ All five only read, and there won't be more: each one costs an assistant attenti
 ### `kids_places`
 
 - What's sent is the fixed point of the district and the kinds of places, then the places' ids and the day. Never what the person wrote.
-- Hours: those of the opening hours service; without them the place's own text, in quotes, and of a text with holidays or seasons only what's about the day. Lines after a season's heading go with it. When the text has dates that aren't understood as one day or one span, more of it is shown, "not clear for this day". Else "hours not given".
+- Hours: those of the opening hours service; without them the place's own text, in quotes, and of a text with holidays or seasons only what's about the day. Lines after a season's heading go with it. When the text has dates that aren't understood as one day or one span, more of it is shown, "not clear for this day". Else "hours not given". On a public holiday, or the day before one, a sentence says that a place's own text can be about usual days.
 - A rink's state only when it was written down in the last three days, with its day.
 - Paddling pools only from June to August.
 

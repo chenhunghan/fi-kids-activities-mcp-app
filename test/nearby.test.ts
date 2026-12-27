@@ -78,6 +78,21 @@ test("a failure of either is named, and an answer about something else is one", 
   }
 });
 
+test("a place's own text is seldom about a public holiday, and that's said", async () => {
+  const at = await program(FRIDAY);
+  // Only this one's own text is left when the service has nothing on that day
+  at.hosts.units.find((u) => u.id === 2)!.open = [];
+  const said = async (day: string, kind: "library" | "youth_centre" = "library") => /[^.\n]* a public holiday[^.\n]*\./.exec(await at.answers.places({ area: "Kallio", kind, day }))?.[0].trim();
+  expect(await said("2027-01-06")).toBe("Wednesday 6 January is Epiphany, a public holiday, and hours in a place's own words can be those of a usual day.");
+  expect(await said("2027-01-05")).toBe("Tuesday 5 January is the day before Epiphany, a public holiday, and hours in a place's own words can be those of a usual day.");
+  expect(await said("2027-01-07")).toBeUndefined();
+  // Without such a text there's nothing to doubt, and the service has each day's own hours
+  expect(await said("2027-01-06", "youth_centre")).toBeUndefined();
+  at.hosts.units.find((u) => u.id === 2)!.open = [["10:00:00", "14:00:00", "open"]];
+  at.clock.at += 3_600_000;
+  expect(await said("2027-01-06")).toBeUndefined();
+});
+
 test("of a text with holidays, what's about the day", () => {
   const lines = ["– ma-to 8-20", "– pe 8-18", "Joulu: 23.12.2026 - 26.12.2026 suljettu", "Aatto: 31.12.2026 - 8.00-16.00"];
   expect(linesFor(lines, "2026-12-26").lines).toEqual([lines[2]]);

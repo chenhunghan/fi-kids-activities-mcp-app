@@ -6,7 +6,7 @@ import { type Point, points } from "./points.ts";
 import { type Maybe, NAME, whyOf } from "./say.ts";
 import { Tell } from "./tell.ts";
 import { cut, quote } from "./text.ts";
-import { clock, dateOf, type Day, daysBetween, isDay, sayDay, withYear } from "./when.ts";
+import { clock, dateOf, type Day, daysBetween, holidayOn, isDay, sayDay, sayLongDay, withYear } from "./when.ts";
 
 export interface AskedPlaces {
   area?: Maybe<string>;
@@ -82,6 +82,7 @@ export async function places({ nearby }: Pick<Sources, "nearby">, asked: AskedPl
     const open = hours[s.id] ?? (s.hours ? inItsWords(s.hours, day) : "hours not given");
     return `- ${[far(s.metres), cut(s.name, NAME) + (k === "playground" && s.staffed ? " (with staff)" : ""), cut(s.address, 60), open, (k === "rink" || k === "sledding_hill") && s.condition && `${sayDay(s.condition.day)}: ${quote(s.condition.text, 60)}`, s.link].filter(Boolean).join(" · ")}`;
   };
+  const special = shown.some((g) => g.spots.some((s) => !hours[s.id] && s.hours)) && holidayOn(day);
   return [
     `Near ${point.name}, ${point.city}, with the hours of ${withYear(day)}. Distances are straight lines from the middle of the district.`,
     missing || false,
@@ -90,6 +91,7 @@ export async function places({ nearby }: Pick<Sources, "nearby">, asked: AskedPl
     none.length > 0 && `In the data no ${none.join(", no ")} within ${far(metres)}.`,
     [
       shown.some((g) => g.kind === "rink" || g.kind === "sledding_hill") && `A rink or hill needs frost: its condition is there only when someone wrote it down in the last days, and without one it isn't known.`,
+      special && `${sayLongDay(day)} is ${special}, a public holiday, and hours in a place's own words can be those of a usual day.`,
       "Hours can change: check the link before you go.",
       `Data: Service Map of Helsinki, Espoo and Vantaa, CC BY 4.0${ids.length && !missing ? ", and Helsinki's opening hours service" : ""}, read ${clock(at)}.`,
     ]
