@@ -1,6 +1,6 @@
 # Security
 
-What this program protects, and what it can't, on [your own computer](#on-your-own-computer) and [on Cloudflare](#on-cloudflare).
+What this program protects, and what it can't, on [your own computer](#on-your-own-computer) and [on Cloudflare](#on-cloudflare), and what's different on [a public server](#the-public-server).
 
 ## Reporting a problem
 
@@ -62,6 +62,18 @@ The program has no address of its own: only the assistant that started it can ta
 - Cloudflare's logs are off for this Worker, and it writes nothing to them.
 
 **Updates.** With the update workflow, your server takes each new release of this repository. Whoever controls the repository can change what your server does.
+
+## The public server
+
+The code also has a second server, for everybody and without a sign-in (`src/public`). It's no part of your own copy, and no setting opens yours. What's different there:
+
+- **Anybody can ask it.** It has no PIN and no key, it knows nobody, and it gives everyone the same answers.
+- **What it keeps isn't encrypted.** It's in a Durable Object inside the EU, for as long as the table above says, and whoever runs the server can read it: the events, courses and news that were read, with the days they were asked for, the events that somebody opened by their ids, and the places near a district with their hours, which show which district it was. An answer says when its data was read. So anyone can see that somebody asked about those days, that event or that district in the last hour, for some sources in the last hours, but not who. An age, words and a district's name are never written down.
+- **It doesn't write down who asks.** To count requests it has internet addresses in memory only, for up to an hour. One address gets 100 requests a minute. All together get 1,500 an hour, and one address at most half of what the others have left of them. IPv6 addresses that begin with the same 48 bits count as one.
+- **It writes down when one of 64 groups of addresses made it ask a source** whose answer depends on the question, such as a city's events, so that one caller gets at most half of what the others have left of an hour's requests. That counts for an hour, and is deleted within two, or later if nobody asks for anything new. Together with the time of what was read it shows which group that was read for, and not who.
+- **The counts of requests begin anew when its object ends,** which Cloudflare does after some seconds without a request, and at each deployment. The counts of what the sources were asked don't.
+- **The limits aren't a protection against a flood.** A refused request costs a part of the day too, so whoever runs one has to set a limit in front of it, at Cloudflare (`wrangler.public.jsonc`). That one stops only an address that asks very often within seconds. Against slow requests from several addresses there's only the half share: a few leave something for the others, but about a dozen can use up most of an hour, and everybody else is refused for the rest of it.
+- **Another website can't ask it through your browser:** it takes only JSON, and gives no other site leave to send that.
 
 ## Text from the data
 

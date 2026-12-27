@@ -100,6 +100,17 @@ For another assistant, add a local (stdio) MCP server there, with the command `n
 
 **To delete it,** run `node dist/index.js reset` in the folder, which deletes what it kept. Then remove the server from your assistant, and delete the folder.
 
+## A server for everybody
+
+The code also has a public server, which anyone can use without a PIN. Your own copy isn't one, and no setting makes it one. What's different there:
+
+- There's nothing to sign in to and nothing to set. The tools and the sources are the same.
+- Everybody shares its limits, so in a busy hour days that nobody has asked about yet may have to wait.
+- What it keeps isn't encrypted. It doesn't keep who asks: [SECURITY.md](SECURITY.md#the-public-server).
+- It passes on what it reads to anyone who asks. Which licence was found for each source is in [public.json](public.json).
+
+How to run one is in [wrangler.public.jsonc](wrangler.public.jsonc).
+
 ## Who learns what
 
 - **Your children's ages, your part of the city and your words stay on your server.** It writes down none of them, and keeps no log.
@@ -130,6 +141,6 @@ The tests never reach the real services: [test/emulator](test/emulator) imitates
 
 ## Licence
 
-The program: [MIT](LICENSE). The events, courses and places: City of Helsinki, City of Espoo and the Service Map of the cities, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened and put in order by this program.
+The program: [MIT](LICENSE). The events, courses and places: City of Helsinki, City of Espoo and the Service Map of the cities, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened and put in order by this program. For the opening hours, from Helsinki's own service, we found no licence.
 
 The pages of museums, theatres, the parishes, NetTicket and Museot.fi are read when an assistant asks. They have no open licence, so only a title, dates, a link and a few words are shown. Ateneum's and Kiasma's news feeds are read when an assistant asks for them, though the sites' robots.txt closes them to other programs; nothing else of these two sites is. We found no terms that forbid reading the others like this, and not every place says anything about it. Whether you want to use it is your decision.

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Answers } from "../src/answers.ts";
 import { type Alone, END, Gate, oneQuestion, PATIENCE } from "../src/data/gate.ts";
 import { sourcesOver } from "../src/data/readers.ts";
+import { askingFor, turns } from "../src/public/sharing.ts";
 import { type Answer, NoAnswer, type Send } from "../src/data/send.ts";
 import { Tell } from "../src/tell.ts";
 import { addDays } from "../src/when.ts";
@@ -29,7 +30,7 @@ const queues = (): Alone => {
 };
 
 /** The whole program, over hosts that answer after so many milliseconds. Never is a silent one */
-function program({ after = () => QUICK, instead = () => undefined }: { after?: (host: string, path: string) => number; instead?: (host: string, path: string) => Instead | undefined } = {}) {
+function program({ after = () => QUICK, instead = () => undefined, alone = queues() }: { after?: (host: string, path: string) => number; instead?: (host: string, path: string) => Instead | undefined; alone?: Alone } = {}) {
   const at = { after, instead };
   const hosts = new FakeHosts(Date.now());
   const heard: { host: string; path: string; at: number }[] = [];
@@ -48,25 +49,45 @@ function program({ after = () => QUICK, instead = () => undefined }: { after?: (
     return { status, headers: Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])), body };
   };
   const { kept } = memory(Date.now);
-  const answers = new Answers(sourcesOver(new Gate(kept, send, queues())));
+  const answers = new Answers(sourcesOver(new Gate(kept, send, alone)));
   /** As an assistant asks: what it hears, and after how long */
   const ask = async (run: (a: Answers) => Promise<string>) => {
     const from = Date.now();
     const text = await oneQuestion(() => run(answers)).catch((err: unknown) => String(err));
     return { text, took: Date.now() - from };
   };
-  /** All at once, until the last one has its answer */
-  const all = async (...runs: ((a: Answers) => Promise<string>)[]) => {
-    const asked = Promise.all(runs.map(ask));
+  /** Each by another caller, one every so many milliseconds, until the last one has its answer */
+  const every = async (ms: number, runs: ((a: Answers) => Promise<string>)[]) => {
+    const asked = Promise.all(runs.map(async (run, i) => {
+      if (ms) await new Promise((r) => setTimeout(r, i * ms));
+      return askingFor(`caller ${i}`, () => ask(run));
+    }));
     await vi.runAllTimersAsync();
     return asked;
   };
-  return Object.assign(at, { hosts, heard, kept, all, most: () => most });
+  const all = (...runs: ((a: Answers) => Promise<string>)[]) => every(0, runs);
+  return Object.assign(at, { hosts, heard, kept, every, all, most: () => most });
 }
 /** Questions about different days, so none of them waits for another one's answer */
 const different = (n: number, area?: string) => Array.from({ length: n }, (_, i) => (a: Answers) => a.find({ from: addDays("2027-01-04", i), area }));
 
 describe("no question lasts longer than 45 seconds", () => {
+  test.each([
+    [8, 19.9, 0],
+    [8, 9, 0],
+    [20, 19.9, 3],
+    [20, 9, 2],
+    [20, Infinity, 5],
+  ])("in the public server: %i callers, a city that takes %d seconds, and a caller every %d", async (n, takes, apart) => {
+    const at = program({ after: (host) => (host === HELSINKI ? takes * SECOND : QUICK), alone: turns() });
+    const answers = await at.every(apart * SECOND, different(n));
+    for (const { took } of answers) expect(took).toBeLessThanOrEqual(END);
+    // One after another, also here
+    const asked = at.heard.filter((h) => h.host === HELSINKI).map((h) => h.at);
+    for (const [i, t] of asked.entries()) if (i) expect(t - asked[i - 1]!).toBeGreaterThanOrEqual(Math.min(takes * SECOND, 20 * SECOND));
+    expect(asked.length).toBeGreaterThan(0);
+  });
+
   test.each([
     ["Helsinki's service takes 9 seconds", 8, { after: (host: string) => (host === HELSINKI ? 9 * SECOND : QUICK) }],
     ["every service takes 9 seconds", 8, { after: () => 9 * SECOND }],

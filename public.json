@@ -1,0 +1,234 @@
+{
+  "$schema": "./public.schema.json",
+  "name": "io.github.chenhunghan/fi-kids-activities-mcp-app",
+  "title": {
+    "en": "Kids activities in the Helsinki region (unofficial)",
+    "fi": "Tekemistä lapsille pääkaupunkiseudulla (epävirallinen)"
+  },
+  "description": {
+    "en": "Things to do with children in Helsinki, Espoo and Vantaa: events, hobbies and places to go.",
+    "fi": "Lasten tapahtumia, harrastuksia ja menopaikkoja Helsingissä, Espoossa ja Vantaalla."
+  },
+  "about": {
+    "en": "Tells what there is for children: events, workshops, shows and exhibitions, free and paid. It also finds hobbies, and the playgrounds, libraries, pools and rinks near a district. It reads the cities' open data and the own pages of museums, theatres and Vantaa's parishes. No city, museum, theatre or parish made, checked or approved it.",
+    "fi": "Kertoo, mitä lapsille on tarjolla: tapahtumia, työpajoja, esityksiä ja näyttelyitä, sekä maksuttomia että maksullisia. Etsii myös harrastuksia sekä kaupunginosan lähimmät leikkipuistot, kirjastot, uimahallit ja luistelukentät. Tiedot tulevat kaupunkien avoimesta datasta sekä museoiden, teattereiden ja Vantaan seurakuntien omilta sivuilta. Mikään kaupunki, museo, teatteri tai seurakunta ei ole tehnyt, tarkistanut tai hyväksynyt tätä."
+  },
+  "examples": {
+    "en": [
+      "What's on for a 5-year-old in Helsinki this weekend?",
+      "Is there something free for children in Kallio tomorrow?",
+      "Which swimming courses for a 6-year-old begin in Helsinki next month?",
+      "Which libraries and pools near Tapiola are open today?",
+      "What's new at Korkeasaari and Heureka?"
+    ],
+    "fi": [
+      "Mitä tekemistä Helsingissä on viisivuotiaalle tänä viikonloppuna?",
+      "Onko Kalliossa huomenna jotain maksutonta lapsille?",
+      "Mitä uimakursseja kuusivuotiaille alkaa Helsingissä ensi kuussa?",
+      "Mitkä kirjastot ja uimahallit ovat tänään auki Tapiolan lähellä?",
+      "Mitä uutta Korkeasaaressa ja Heurekassa on?"
+    ]
+  },
+  "questions": {
+    "en": [
+      {
+        "q": "What can we do with children in Helsinki this weekend?",
+        "a": "Ask an AI assistant that this server is connected to, and tell it the children's ages and the district, if you like. It looks through the city's event calendar and the programmes of museums and theatres, and gives times, prices and links as far as the organisers tell them."
+      },
+      {
+        "q": "Which events for children are free?",
+        "a": "Ask for free ones only, and you get those that the calendars themselves call free. Some others are free for children but not for adults, so look at the event's own page too."
+      },
+      {
+        "q": "Which hobbies are there for children in Helsinki and Espoo?",
+        "a": "It lists the courses in the two cities' own data, such as sport, music, art and clubs, with the first day, price, ages and sign-up where the data has them. Whether there's room isn't known: ask the organiser."
+      },
+      {
+        "q": "Do the event calendars learn my child's age or where we live?",
+        "a": "No. They're asked for all children's events on the days you want, and the rest is chosen on this server. For places near a district, a point in the middle of it is sent. The server never asks for your address. The company behind your assistant sees what you ask."
+      }
+    ],
+    "fi": [
+      {
+        "q": "Mitä lasten kanssa voi tehdä Helsingissä viikonloppuna?",
+        "a": "Kysy tekoälyavustajalta, johon tämä palvelin on yhdistetty, ja kerro halutessasi lasten iät ja kaupunginosa. Se käy läpi kaupungin tapahtumakalenterin sekä museoiden ja teattereiden ohjelmat ja kertoo ajat, hinnat ja linkit siltä osin kuin järjestäjät ovat ne ilmoittaneet."
+      },
+      {
+        "q": "Mitkä lasten tapahtumat ovat maksuttomia?",
+        "a": "Pyydä vain maksuttomia, niin saat ne, jotka kalenteri itse ilmoittaa maksuttomiksi. Osa muista on maksuttomia lapsille mutta ei aikuisille, joten katso myös tapahtuman omaa sivua."
+      },
+      {
+        "q": "Mitä harrastuksia lapsille on Helsingissä ja Espoossa?",
+        "a": "Se luettelee kurssit, jotka ovat kaupunkien omassa datassa: esimerkiksi liikuntaa, musiikkia, kuvataidetta ja kerhoja. Mukana ovat alkamispäivä, hinta, iät ja ilmoittautuminen, jos ne on ilmoitettu. Vapaita paikkoja se ei tiedä: kysy niistä järjestäjältä."
+      },
+      {
+        "q": "Saavatko tapahtumakalenterit tietää lapseni iän tai asuinpaikkamme?",
+        "a": "Eivät. Niistä haetaan kaikki lasten tapahtumat haluamiltasi päiviltä, ja sopivat valitaan vasta tällä palvelimella. Kun haetaan paikkoja kaupunginosan läheltä, lähetetään piste sen keskeltä. Palvelin ei koskaan kysy osoitettasi. Avustajasi tekijä näkee, mitä kysyt."
+      }
+    ]
+  },
+  "places": [
+    { "fi": "Helsinki", "sv": "Helsingfors" },
+    { "fi": "Espoo", "sv": "Esbo" },
+    { "fi": "Vantaa", "sv": "Vanda" }
+  ],
+  "sources": [
+    {
+      "name": "Helsingin kaupunki, Linked Events",
+      "url": "https://hri.fi/data/dataset/linked-events-tapahtumarajapinta",
+      "covers": { "en": "Events and courses in Helsinki, and events in Vantaa's libraries. When Espoo's service fails, also copies of Espoo's events", "fi": "Helsingin tapahtumat ja kurssit sekä Vantaan kirjastojen tapahtumat. Jos Espoon palvelu ei vastaa, myös Espoon tapahtumien kopiot" },
+      "licence": { "en": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)", "fi": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.fi)" }
+    },
+    {
+      "name": "Espoon kaupunki, Linked Events",
+      "url": "https://hri.fi/data/dataset/espoon-tapahtumarajapinta",
+      "covers": { "en": "Events and hobbies in Espoo", "fi": "Espoon tapahtumat ja harrastukset" },
+      "licence": { "en": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)", "fi": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.fi)" }
+    },
+    {
+      "name": "Pääkaupunkiseudun palvelukartta",
+      "url": "https://hri.fi/data/dataset/helsingin-kaupungin-palvelurekisterin-rest-rajapinta",
+      "covers": { "en": "Playgrounds, libraries, pools, rinks, sledding hills and youth centres near a district", "fi": "Leikkipuistot, kirjastot, uimahallit, luistelukentät, pulkkamäet ja nuorisotilat kaupunginosan lähellä" },
+      "licence": { "en": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)", "fi": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.fi)" }
+    },
+    {
+      "name": "Helsingin kaupunki, Hauki",
+      "url": "https://hauki.api.hel.fi/v1/",
+      "covers": { "en": "Opening hours of those places", "fi": "Näiden paikkojen aukioloajat" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "HAM Helsingin taidemuseo",
+      "url": "https://www.hamhelsinki.fi/",
+      "covers": { "en": "Events and news", "fi": "Tapahtumat ja uutiset" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Amos Rex",
+      "url": "https://amosrex.fi/",
+      "covers": { "en": "Events and news", "fi": "Tapahtumat ja uutiset" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Tiedekeskus Heureka",
+      "url": "https://www.heureka.fi/",
+      "covers": { "en": "The programme of each day, and news", "fi": "Päivän ohjelma ja uutiset" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Korkeasaari",
+      "url": "https://korkeasaari.fi/",
+      "covers": { "en": "News", "fi": "Uutiset" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Ateneum",
+      "url": "https://ateneum.fi/",
+      "covers": { "en": "News", "fi": "Uutiset" },
+      "licence": { "en": "No licence was found, and the site's robots.txt closes it to programs that it doesn't name. Only the news feed is read, and only when an assistant asks for news", "fi": "Lisenssiä ei löytynyt, ja sivuston robots.txt kieltää sivuston ohjelmilta, joita siinä ei mainita. Sieltä luetaan vain uutissyöte, ja vain kun avustaja kysyy uutisia" }
+    },
+    {
+      "name": "Kiasma",
+      "url": "https://kiasma.fi/",
+      "covers": { "en": "News", "fi": "Uutiset" },
+      "licence": { "en": "No licence was found, and the site's robots.txt closes it to programs that it doesn't name. Only the news feed is read, and only when an assistant asks for news", "fi": "Lisenssiä ei löytynyt, ja sivuston robots.txt kieltää sivuston ohjelmilta, joita siinä ei mainita. Sieltä luetaan vain uutissyöte, ja vain kun avustaja kysyy uutisia" }
+    },
+    {
+      "name": "Museot.fi",
+      "url": "https://museot.fi/lapsiperheille.php",
+      "covers": { "en": "Museums' events for families, with their days but no times", "fi": "Museoiden tapahtumat lapsiperheille: päivät ilman kellonaikoja" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Nukketeatteri Sampo",
+      "url": "https://nukketeatterisampo.fi/",
+      "covers": { "en": "Shows for children", "fi": "Lastenesitykset" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Tanssiteatteri Raatikko",
+      "url": "https://www.raatikko.fi/",
+      "covers": { "en": "Shows for children and young people", "fi": "Esitykset lapsille ja nuorille" },
+      "licence": { "en": "No licence was found: the site says that all rights are reserved", "fi": "Lisenssiä ei löytynyt: sivuston mukaan kaikki oikeudet pidätetään" }
+    },
+    {
+      "name": "Musiikkiteatteri Kapsäkki",
+      "url": "https://kapsakki.fi/ohjelmisto-liput/",
+      "covers": { "en": "Shows for children", "fi": "Lastenesitykset" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Cirko",
+      "url": "https://cirko.fi/ohjelmisto/",
+      "covers": { "en": "The circus shows of its series for families", "fi": "Koko perheen sarjan sirkusesitykset" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Tanssiteatteri Hurjaruuth",
+      "url": "https://hurjaruuth.fi/ohjelmisto/",
+      "covers": { "en": "Shows for children", "fi": "Lastenesitykset" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Svenska Teatern",
+      "url": "https://svenskateatern.fi/repertoar/",
+      "covers": { "en": "Shows for children, in Swedish", "fi": "Ruotsinkieliset lastenesitykset" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Median museo ja arkisto Merkki",
+      "url": "https://merkkiin.fi/tapahtumat/",
+      "covers": { "en": "Events for families", "fi": "Tapahtumat lapsiperheille" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Suomen Ilmailumuseo",
+      "url": "https://ilmailumuseo.fi/tulevat-tapahtumat/",
+      "covers": { "en": "Events for families", "fi": "Tapahtumat lapsiperheille" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Teatterimuseo",
+      "url": "https://teatterimuseo.fi/ajankohtaista/tapahtumat/",
+      "covers": { "en": "Events for families", "fi": "Tapahtumat lapsiperheille" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "Vantaan seurakunnat",
+      "url": "https://kirkkovantaalla.fi/tapahtumahaku/",
+      "covers": { "en": "Clubs and events for children and families", "fi": "Kerhot ja tapahtumat lapsille ja perheille" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    },
+    {
+      "name": "NetTicket",
+      "url": "https://www.netticket.fi/lapset",
+      "covers": { "en": "Children's shows at Teatteri Vantaa", "fi": "Teatteri Vantaan lastenesitykset" },
+      "licence": { "en": "No licence was found", "fi": "Lisenssiä ei löytynyt" }
+    }
+  ],
+  "limits": {
+    "en": "Free, without an account, and shared by everyone. One internet address or network gets up to 100 requests a minute. All together get 1,500 an hour, and one gets at most half of what the others have left of them. Each source is asked only so often, so in a busy hour an answer can be delayed when nobody has asked about the same days yet. What it knows of the cities' events is up to an hour old, of courses up to 12 hours, and of everything else up to 6.",
+    "fi": "Maksuton, ilman tunnuksia ja kaikille yhteinen. Yhdestä IP-osoitteesta tai verkosta voi tehdä enintään 100 pyyntöä minuutissa. Kaikista yhteensä niitä voi tehdä enintään 1 500 tunnissa, ja yhdestä enintään puolet siitä, mitä muilta on jäänyt käyttämättä. Kustakin lähteestä haetaan tietoja vain rajallisesti, joten vilkkaana hetkenä vastausta voi joutua odottamaan, jos samoista päivistä ei ole vielä kysytty. Tiedot kaupunkien tapahtumista ovat enintään tunnin vanhoja, kursseista enintään 12 tunnin ja muista enintään 6 tunnin."
+  },
+  "cannot": {
+    "en": [
+      "Know everything: most places' own pages, Facebook, Tiketti and cinemas aren't in it",
+      "Find events in other towns, or Vantaa's hobbies",
+      "Say whether there's still room, or buy tickets and sign you up",
+      "Promise that a time or a price is right: look at the event's own page before you go",
+      "Remember your children: your assistant does that"
+    ],
+    "fi": [
+      "Tietää kaikkea: useimpien paikkojen omat sivut, Facebook, Tiketti ja elokuvateatterit eivät ole mukana",
+      "Etsiä muiden kaupunkien tapahtumia tai Vantaan harrastuksia",
+      "Kertoa, onko tilaa jäljellä, ostaa lippuja tai ilmoittaa mukaan",
+      "Taata, että aika tai hinta pitää paikkansa: katso tapahtuman oma sivu ennen kuin lähdet",
+      "Muistaa lapsiasi: sen tekee avustajasi"
+    ]
+  },
+  "check": {
+    "tool": "kids_find",
+    "arguments": { "area": "Kallio", "when": "weekend" },
+    "expect": ["Kallio in Helsinki. Found", "City of Helsinki, CC BY 4.0"]
+  }
+}
