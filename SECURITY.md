@@ -29,7 +29,7 @@ Your children's ages and where you are say something about your family. So:
 
 They also see this program's name and version, and where the request comes from: your own internet address from your computer, or one of Cloudflare's, in Finland as far as Cloudflare keeps to it. Cloudflare adds a header, `CF-Worker`, with the domain your server is on, such as `<you>.workers.dev`. That name is one you chose, so don't choose your own name if you mind.
 
-It only reads, and only when an assistant asks, which can be in a routine. The cities' services are asked at most 60 times an hour each, and every other site 12 to 30 times. An assistant that hangs up doesn't make the server ask twice. Only when Cloudflare itself ended the part that sends, the request on its way is sent once more, and counts again. A 403 or 429 is never followed by another try. What a service answered with an error isn't asked again for 2 minutes. When it gave no answer, or a second question fails too, all of it is left alone for as long, and after 403 or 429 for an hour or 15 minutes, or as long as it asks, up to a day.
+It only reads, and only when an assistant asks, which can be in a routine. The cities' services are asked at most 60 times an hour each, and every other site 12 to 30 times. An assistant that hangs up doesn't make the server ask twice. Only when Cloudflare itself ended the part that sends, the request on its way is sent once more, and counts again. A 403 or 429 is never followed by another try. What a service answered with an error isn't asked again for 10 minutes. When it gave no answer, or a second question fails too, all of it is left alone for as long, and after 403 or 429 for an hour or 15 minutes, or as long as it asks, up to a day.
 
 ## What's kept
 

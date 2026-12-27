@@ -159,7 +159,7 @@ Looked for on 27 December 2026, on each front page and on the pages with terms t
 
 The limits in `src/data/gate.ts` were set for one family. The public server has the same ones for everybody, because what one person asked for is there for the next one, for an hour or longer.
 
-- **One list for everybody:** the museums, Heureka, Cirko, Hurjaruuth, Svenska Teatern, NetTicket and all the news are read at most 12 times an hour, and usually once in 6 hours, however many ask.
+- **One list for everybody:** the museums, Heureka, Cirko, Hurjaruuth, Svenska Teatern, NetTicket and all the news are usually read once in 6 hours, however many ask, and when something of one fails, at most 6 times an hour.
 - **By days:** a city's events are read once an hour for each choice of days. Most people ask for today, tomorrow, the weekend or next week. Sampo, Raatikko and the parishes have the same choices, for 6 hours.
 - **By event or district:** each event that somebody opens is one request to its city, and each district two, to the Service Map and the opening hours.
 

@@ -116,7 +116,7 @@ describe("venues' news", () => {
     broken.hosts.instead = (h) => (h.path.includes("&page=2") ? "hang up" : undefined);
     expect(await broken.answers.find({ area: "Helsinki", words: "paja" })).toMatch(/NOT ALL: .*Only the newest 100 of HAM's events were read/);
     broken.hosts.instead = () => undefined;
-    broken.clock.at += 121_000;
+    broken.clock.at += 601_000;
     expect((await broken.venues.news("HAM")).posts).toHaveLength(123);
   });
 

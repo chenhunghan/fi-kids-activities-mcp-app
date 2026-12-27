@@ -133,7 +133,7 @@ Data: City of Espoo, CC BY 4.0, read 10:21. Check the link before you go.
 | | 8 pages of 100 for Helsinki's courses; 2 of 50 for Sampo and Raatikko, 4 of 10 for the church in Vantaa |
 | Waiting | 25 seconds for a page of a city, 20 for one event there, 10 for anything else. A question that has taken 35 seconds, also waiting for its turn, asks for nothing more, and after 45 it's answered with what there is. What was on its way then is kept for the next one. A source that didn't answer, or couldn't be asked in time, is named |
 | At once | 6 requests for one question, as many as Cloudflare lets wait at the same time |
-| Requests | 60 an hour to each city, the Service Map and the opening hours; 24 to Sampo and Raatikko, 30 to the church in Vantaa, 12 to every other. The public server has the same for everybody together: [what a busy hour asks](sources.md#what-a-busy-hour-asks) |
+| Requests | 60 an hour to each city, the Service Map and the opening hours; 24 to HAM, Amos Rex, Sampo and Raatikko, 30 to the church in Vantaa, 12 to every other. The public server has the same for everybody together: [what a busy hour asks](sources.md#what-a-busy-hour-asks) |
 
 Cities are asked at the same time, one city's pages one after another. Nothing is asked again by itself.
 
@@ -145,6 +145,6 @@ Cities are asked at the same time, one city's pages one after another. Nothing i
 | All other places' events and news, Museot.fi | 6 hours |
 | Helsinki's courses | 12 hours |
 | Places near a district, and their hours | 1 hour |
-| A failure | 2 minutes. After an error or an answer that isn't understood it's about what was asked, and about the whole service when a second question fails too, or when nothing came back. One event by its id never closes a service with an error: anybody can make up an id |
+| A failure, and an answer that lacks something because of one | 10 minutes, so that asking for all its pages again each time fits into the hour's requests. After an error or an answer that isn't understood it's about what was asked, and about the whole service when a second question fails too, or when nothing came back. One event by its id never closes a service with an error: anybody can make up an id |
 
 Kept in the server's storage: memory is nearly always empty when one person uses it. No question, age or area is kept, and none of them is sent to a source: only the days are, and for `kids_places` the district's point. There's no schedule: the server asks when an assistant does.

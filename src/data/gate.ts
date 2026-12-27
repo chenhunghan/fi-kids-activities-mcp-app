@@ -11,8 +11,12 @@ import { type Answer, NoAnswer, pauseOf, type Send } from "./send.ts";
 
 const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
-/** So long a failure is remembered. Waiting for a service that's down takes long each time */
-export const AWAY = 2 * MINUTE;
+/**
+ * So long a failure is remembered, and an answer kept that lacks something because of
+ * one. All of it is asked for again then: six times an hour has to fit into `most`
+ * with every page, or the pages that work would be lost too.
+ */
+export const AWAY = 10 * MINUTE;
 
 export interface Service {
   /** For the storage */
@@ -59,8 +63,13 @@ const asking = new AsyncLocalStorage<Question>();
 /** All that `run` asks for is one question. It begins now */
 export const oneQuestion = <T>(run: () => T): T => asking.run(new Question(), run);
 
-/** Nothing about the service, so nobody else should hear it */
-const loading = new AsyncLocalStorage<{ own: boolean }>();
+interface Load {
+  /** What failed says nothing about the service, so nobody else should hear it */
+  own: boolean;
+  /** Something of it is there already, and is kept without the rest when that fails */
+  begun: boolean;
+}
+const loading = new AsyncLocalStorage<Load>();
 /** The service failed in what was asked, and that isn't asked again for a while */
 class Failure extends Tell {}
 
@@ -91,7 +100,7 @@ export class Gate {
       if (meanwhile !== undefined) return meanwhile;
       const now = this.resting(name);
       if (now) throw now;
-      const mine = { own: false };
+      const mine: Load = { own: false, begun: false };
       let value: T;
       try {
         value = await loading.run(mine, load);
@@ -117,7 +126,7 @@ export class Gate {
     const taken = asking.getStore()?.taken() ?? 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(this.late(service)), END - taken);
+      timer = setTimeout(() => reject(this.late(service, "in a minute")), END - taken);
     });
     try {
       return await Promise.race([this.alone(service.id, run), late]);
@@ -125,21 +134,21 @@ export class Gate {
       clearTimeout(timer);
     }
   }
-  private late = ({ id, name }: Service): Tell => this.resting(id) ?? new Tell(`${name} couldn't be asked in time: it's slow now, or others are waiting for it too. Ask again in a minute.`);
+  private late = ({ id, name }: Service, when: string): Tell => this.resting(id) ?? new Tell(`${name} couldn't be asked in time: it's slow now, or others are waiting for it too. Ask again ${when}.`);
 
   /** One answer of 200, or of 404 with `orNone`, also for a 410. A Tell with the reason for anything else. `one`: only about one event, whose id anybody can make up */
   async ask(service: Service, url: string, limits: { ms: number; bytes: number }, { orNone = false, one = false } = {}): Promise<Answer> {
     const question = asking.getStore() ?? new Question();
+    const load = loading.getStore();
     return question.inTurn(async () => {
       const away = this.resting(service.id);
       if (away) throw away;
-      if (question.taken() >= PATIENCE) throw this.late(service);
+      if (question.taken() >= PATIENCE) throw this.late(service, load?.begun ? `after ${this.after(AWAY)}` : "in a minute");
       const count = () => {
         try {
           return this.kept.allow({ what: `asked ${service.id}`, most: service.most, ms: HOUR });
         } catch (err) {
           // Only whoever asks has no more requests left
-          const load = loading.getStore();
           if (load) load.own = true;
           throw err;
         }
@@ -159,6 +168,7 @@ export class Gate {
       // Gone for good is how some say that an entry was deleted
       if (orNone && answer.status === 410) return { ...answer, status: 404 };
       if (answer.status !== 200 && !(orNone && answer.status === 404)) throw this.failed(service, `answered with an error (${answer.status})`, { one });
+      if (load) load.begun = true;
       return answer;
     });
   }
@@ -187,6 +197,10 @@ export class Gate {
     return new Tell(why);
   }
   private sayAway = ({ name }: Service, what: string, ms: number): string => `${name} ${what}. It's asked again after ${this.after(ms)}.`;
-  /** Up to a day: then a clock is enough. The minute after, so that it's true from its start on */
-  private after = (ms: number): string => clock(this.now() + ms + MINUTE - 1);
+  /**
+   * Up to a day: then a clock is enough. The minute after, so that it's true from its
+   * start on. What was read beside a failure is kept for AWAY too, and its reading can
+   * go on for up to a minute after it.
+   */
+  private after = (ms: number): string => clock(this.now() + Math.max(ms, AWAY + MINUTE) + MINUTE - 1);
 }

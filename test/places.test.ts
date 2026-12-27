@@ -239,7 +239,7 @@ describe("whatever happens to one page", () => {
       // The same words, in other tags
       at.hosts.instead = (h) => (h.host === host && isPlace(h) ? { body: at.hosts.usual(h).body!.replace(/class="[\w-]+/g, 'class="new').replace(/"@type"|<article|<div id|"events"|nimi:/g, "<x ") } : undefined);
       const text = await at.answers.find({});
-      expect(text.split("\n")[1], host).toBe(`NOT ALL: ${name} answered with something this server doesn't understand. It's asked again after 10:23.`);
+      expect(text.split("\n")[1], host).toBe(`NOT ALL: ${name} answered with something this server doesn't understand. It's asked again after 10:32.`);
       expect(text).toContain("Keppihevosajelua");
     }
   });

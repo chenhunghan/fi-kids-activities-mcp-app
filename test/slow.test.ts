@@ -6,7 +6,7 @@ import { sourcesOver } from "../src/data/readers.ts";
 import { askingFor, turns } from "../src/public/sharing.ts";
 import { type Answer, NoAnswer, type Send } from "../src/data/send.ts";
 import { Tell } from "../src/tell.ts";
-import { addDays } from "../src/when.ts";
+import { addDays, dateOf, momentAt } from "../src/when.ts";
 import { ESPOO, FakeHosts, HELSINKI, type Instead } from "./emulator/hosts.ts";
 import { type Show } from "./emulator/places.ts";
 import { eventIn } from "./emulator/samples.ts";
@@ -120,6 +120,21 @@ describe("no question lasts longer than 45 seconds", () => {
     expect(again!.text).not.toContain("NOT ALL");
   });
 
+  test("whoever gets a part, because there was no time for the rest, hears when that's asked for", async () => {
+    // Two pages of the first search, and then no time for the second one
+    const at = program({ after: (host) => (host === HELSINKI ? 19 * SECOND : QUICK) });
+    at.hosts.cities.helsinki.push(...Array.from({ length: 150 }, (_, i) => eventIn("helsinki", { name: `Hiihtopäivä ${i}`, day: "2027-01-04", from: "10:00", to: "11:00" })));
+    const [day] = different(1, "Kallio") as [(a: Answers) => Promise<string>];
+    const [part] = await at.all(day);
+    expect(part!.text).toMatch(/Found 150 .*NOT ALL: Only events with a children's keyword are here, .* Ask again after 10:33\./s);
+    at.after = () => QUICK;
+    // Until then it's the same for everybody
+    vi.advanceTimersByTime(9 * MINUTE);
+    expect((await at.all(day))[0]!.text).toBe(part!.text);
+    vi.setSystemTime(Date.parse("2026-12-25T10:33:00+02:00"));
+    expect((await at.all(day))[0]!.text).not.toContain("NOT ALL");
+  });
+
   test("the time is a question's own, also when newer ones are before it in the queue", async () => {
     // Espoo's silence costs 25 seconds, and the copies are Helsinki's, which others have asked by then
     const at = program({ after: (host) => (host === ESPOO ? Infinity : host === HELSINKI ? 19 * SECOND : QUICK), alone: turns() });
@@ -199,17 +214,20 @@ describe("answers that are waited for at once", () => {
 describe("after a failure", () => {
   const asked = (at: ReturnType<typeof program>, host: string) => at.heard.filter((h) => h.host === host).length;
 
-  test("what failed isn't asked for again for two minutes, and everything else is", async () => {
+  test("what failed isn't asked for again for ten minutes, and everything else is", async () => {
     const at = program({ instead: (host, path) => (host === ESPOO && path.includes("start=2027-01-04") ? { status: 500 } : undefined) });
     at.hosts.cities.espoo.push(eventIn("espoo", { name: "Pulkkapäivä", day: "2027-01-05", from: "10:00", to: "11:00" }));
     const [bad, good] = different(2, "Espoo") as [(a: Answers) => Promise<string>, (a: Answers) => Promise<string>];
-    expect((await at.all(bad))[0]!.text).toContain("NOT ALL: Espoo's event service answered with an error (500). It's asked again after 10:24.");
+    expect((await at.all(bad))[0]!.text).toContain("NOT ALL: Espoo's event service answered with an error (500). It's asked again after 10:33.");
     const once = asked(at, ESPOO);
     const [, fine] = await at.all(bad, good);
     expect(fine!.text).toContain("Pulkkapäivä");
     expect(fine!.text).not.toContain("NOT ALL");
     expect(asked(at, ESPOO)).toBe(once + 1);
-    vi.advanceTimersByTime(2 * MINUTE + SECOND);
+    vi.advanceTimersByTime(9 * MINUTE);
+    await at.all(bad);
+    expect(asked(at, ESPOO)).toBe(once + 1);
+    vi.advanceTimersByTime(MINUTE + SECOND);
     await at.all(bad);
     expect(asked(at, ESPOO)).toBe(once + 2);
   });
@@ -264,6 +282,45 @@ describe("after a failure", () => {
     at.kept.put("away espoo", { why: "Espoo's event service didn't answer. It's asked again after 10:23." }, 2 * MINUTE);
     expect((await at.all((a) => a.find({ area: "Espoo" })))[0]!.text).toContain("NOT ALL: Espoo's event service didn't answer. It's asked again after 10:23.");
     expect(asked(at, ESPOO)).toBe(0);
+  });
+});
+
+/** Everything that comes in several requests: one after another, or one instead of another */
+const PARTS: { what: string; hosts: string[]; ask: (a: Answers) => Promise<string>; fill?: (hosts: FakeHosts) => void; last: RegExp; shows?: string }[] = [
+  { what: "HAM's list", hosts: ["www.hamhelsinki.fi"], ask: (a) => a.news({ venue: "HAM" }), fill: ({ posts }) => void posts.ham.push(...many(350, posts.ham[1]!)), last: /&page=4/, shows: "Yleisöopastus" },
+  { what: "Amos Rex's list", hosts: ["amosrex.fi"], ask: (a) => a.news({ venue: "Amos Rex" }), fill: ({ posts }) => void posts.amosrex.push(...many(170, posts.amosrex[1]!)), last: /&page=4/, shows: "play!" },
+  { what: "Helsinki's two searches", hosts: [HELSINKI], ask: (a) => a.find({ from: "2027-01-04", area: "Kallio" }), fill: ({ cities }) => void cities.helsinki.push(...many(350, eventIn("helsinki", { name: "Lasten paja", day: "2027-01-04", from: "10:00", to: "11:00" }))), last: /&page=4/, shows: "Lasten paja" },
+  { what: "Helsinki's courses", hosts: [HELSINKI], ask: (a) => a.hobbies({ area: "Kallio" }), fill: ({ cities }) => void cities.helsinki.push(...many(750, eventIn("helsinki", { name: "Sirkuskerho", day: "2027-01-04", from: "10:00", to: "11:00", lastDay: "2027-05-04", more: { type_id: "Course" } }))), last: /&page=8/, shows: "Sirkuskerho" },
+  { what: "Sampo's calendar", hosts: ["nukketeatterisampo.fi"], ask: (a) => a.find({ from: "2027-01-04", area: "Helsinki" }), fill: ({ places }) => void places.sampo.push(...many(70, { name: "Kettu ja kuu", day: "2027-01-04", from: "13:00" })), last: /&page=2/, shows: "Kettu ja kuu" },
+  { what: "the parishes' list", hosts: ["kirkkovantaalla.fi"], ask: (a) => a.find({ from: "2027-01-04", area: "Vantaa" }), fill: ({ places }) => void places.church.push(...many(35, { name: "Perhekerho", day: "2027-01-04", from: "10:00" })), last: /\/sivu\/4\//, shows: "Perhekerho" },
+  { what: "Heureka's part, and its page instead", hosts: ["www.heureka.fi"], ask: (a) => a.find({ from: "2027-01-04", area: "Vantaa" }), last: /tapahtumakalenteri/ },
+  { what: "a page that's all there is", hosts: ["cirko.fi"], ask: (a) => a.find({ from: "2027-01-04", area: "Helsinki" }), last: /ohjelmisto/ },
+];
+const many = <T extends object>(n: number, one: T): T[] => Array.from({ length: n }, (_, i) => ({ ...one, id: "data_source" in one ? `helsinki:n${i}` : 9000 + i, slug: `n${i}` }));
+
+describe.each(PARTS)("while the last request for $what fails", ({ hosts, ask, fill, last, shows }) => {
+  test.each<[string, Partial<Parameters<typeof program>[0]>]>([
+    ["with an error", { instead: (host, path) => (hosts.includes(host) && last.test(path) ? { status: 500 } : undefined) }],
+    ["with nothing", { after: (host, path) => (hosts.includes(host) && last.test(path) ? Infinity : QUICK) }],
+  ])("%s: the others are there all the time, the hour's requests last, and the time that's told is right", async (_, how) => {
+    const at = program(how);
+    fill?.(at.hosts);
+    const asked = () => at.heard.filter((h) => hosts.includes(h.host)).length;
+    let told: { moment: number; asked: number } | undefined;
+    for (let minute = 0; minute < 150; minute++) {
+      const before = { at: Date.now(), asked: asked() };
+      const { text } = (await at.all(ask))[0]!;
+      if (shows) expect(text, `after ${minute} minutes`).toContain(shows);
+      expect(text).not.toContain("times in the last hour");
+      const [, when] = /[Aa]sk(?:ed)? again after (\d\d:\d\d)/.exec(text)!;
+      // Once that minute has begun, it isn't the old answer any more
+      if (told && before.at >= told.moment) expect(asked()).toBeGreaterThan(told.asked);
+      if (!told || asked() > told.asked) told = { moment: momentAt(dateOf(Date.now()), when!)!, asked: asked() };
+      vi.advanceTimersByTime(MINUTE - (Date.now() % MINUTE) + 1);
+    }
+    Object.assign(at, { instead: () => undefined, after: () => QUICK });
+    vi.advanceTimersByTime(11 * MINUTE);
+    expect((await at.all(ask))[0]!.text).not.toMatch(/again after|times in the last hour/);
   });
 });
 
