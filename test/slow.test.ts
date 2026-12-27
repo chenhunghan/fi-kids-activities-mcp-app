@@ -120,6 +120,27 @@ describe("no question lasts longer than 45 seconds", () => {
     expect(again!.text).not.toContain("NOT ALL");
   });
 
+  test("the time is a question's own, also when newer ones are before it in the queue", async () => {
+    // Espoo's silence costs 25 seconds, and the copies are Helsinki's, which others have asked by then
+    const at = program({ after: (host) => (host === ESPOO ? Infinity : host === HELSINKI ? 19 * SECOND : QUICK), alone: turns() });
+    const [first] = await at.every(24 * SECOND, [(a) => a.find({ area: "Espoo" }), ...different(2, "Kallio")]);
+    expect(first!.took).toBeLessThanOrEqual(END);
+    expect(first!.text).toContain("Espoo's event service didn't answer.");
+  });
+
+  test("an answer that comes too late for its question is there for the next one", async () => {
+    const at = program({ after: (host) => (host === HELSINKI ? 24 * SECOND : QUICK) });
+    const [day] = different(1, "Kallio") as [(a: Answers) => Promise<string>];
+    const [first] = await at.all(day);
+    expect(first!.took).toBe(END);
+    expect(first!.text).toContain("couldn't be asked in time");
+    const asked = at.heard.length;
+    const [again] = await at.all(day);
+    expect(again!.text).toContain("Found 0 on this day");
+    expect(again!.took).toBe(0);
+    expect(at.heard).toHaveLength(asked);
+  });
+
   test("whoever still waits gets what another one has brought meanwhile", async () => {
     const at = program({ after: (host) => (host === HELSINKI ? 19 * SECOND : QUICK) });
     at.hosts.cities.helsinki.push(eventIn("helsinki", { name: "Hiihtopäivä", day: "2027-01-05", from: "10:00", to: "11:00" }));
@@ -191,6 +212,16 @@ describe("after a failure", () => {
     vi.advanceTimersByTime(2 * MINUTE + SECOND);
     await at.all(bad);
     expect(asked(at, ESPOO)).toBe(once + 2);
+  });
+
+  test("whoever waits for the same hears it too, and doesn't ask again", async () => {
+    const at = program({ instead: (host, path) => (host === ESPOO && path.includes("start=2027-01-04") ? { status: 500 } : undefined) });
+    const [bad, good] = different(2, "Espoo") as [(a: Answers) => Promise<string>, (a: Answers) => Promise<string>];
+    const [one, two, other] = await at.all(bad, bad, good);
+    expect(two!.text).toBe(one!.text);
+    expect(two!.text).toContain("NOT ALL: Espoo's event service answered with an error (500).");
+    expect(other!.text).not.toContain("NOT ALL");
+    expect(asked(at, ESPOO)).toBe(2);
   });
 
   test("a second question that fails is the service's own trouble, and it's left alone", async () => {

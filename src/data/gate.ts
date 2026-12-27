@@ -28,8 +28,8 @@ export interface Service {
 const AT_ONCE = 6;
 /**
  * A question that has taken so long, also waiting for its turn, asks for nothing
- * more: assistants give up after about a minute. An answer that's on its way then
- * has until its end, which is as long as most of them get at all.
+ * more, and at its end it waits for nothing either: assistants give up after about
+ * a minute. What's on its way then is kept for whoever asks next.
  */
 export const PATIENCE = 35_000;
 export const END = 45_000;
@@ -115,7 +115,6 @@ export class Gate {
    */
   private async inQueue<T>(service: Service, run: () => Promise<T>): Promise<T> {
     const taken = asking.getStore()?.taken() ?? 0;
-    if (taken >= PATIENCE) throw this.late(service);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(this.late(service)), END - taken);
@@ -134,8 +133,7 @@ export class Gate {
     return question.inTurn(async () => {
       const away = this.resting(service.id);
       if (away) throw away;
-      const taken = question.taken();
-      if (taken >= PATIENCE) throw this.late(service);
+      if (question.taken() >= PATIENCE) throw this.late(service);
       const count = () => {
         try {
           return this.kept.allow({ what: `asked ${service.id}`, most: service.most, ms: HOUR });
@@ -150,7 +148,7 @@ export class Gate {
       if (!allowed.ok) throw new Tell(`${service.name} has been asked ${service.most} times in the last hour, the most this server does. It can go on after ${this.after(allowed.waitMs)}.`);
       let answer: Answer;
       try {
-        answer = await this.send(url, { bytes: limits.bytes, ms: Math.min(limits.ms, END - taken), again: () => count().ok });
+        answer = await this.send(url, { ...limits, again: () => count().ok });
       } catch (err) {
         // Everybody in the queue has waited for it, and the next ones would wait as long
         if (err instanceof NoAnswer) throw this.rest(service, "didn't answer");
