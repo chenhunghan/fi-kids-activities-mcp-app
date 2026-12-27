@@ -428,12 +428,15 @@ describe("one event or two", () => {
 describe("a cancelled event", () => {
   type Made = Partial<Parameters<typeof eventIn>[1]>;
   const paja = (name: string, more: Made = {}, place = "KEKSI Espoon kaupunginmuseo") => eventIn("espoo", { name, day: SATURDAY, from: "12:00", to: "13:00", ...more, more: where(place, "Espoo") });
-  /** Its lines and how many are counted as cancelled, with the city's entries and Museot.fi's */
+  /** The same workshop in Helsinki's data, which some enter there too */
+  const there = (name: string, more: Made = {}, place = "KEKSI Espoon kaupunginmuseo", town = "Espoo") => eventIn("helsinki", { name, day: SATURDAY, from: "12:00", to: "13:00", ...more, more: where(place, town) });
+  /** Its lines and how many are counted as cancelled, with the cities' entries and Museot.fi's */
   const listed = async (city: ReturnType<typeof eventIn>[], museums: { name: string; days?: string; museum?: string }[], ask: object = {}) => {
     const at = await program(FRIDAY);
-    at.hosts.cities.espoo = [paja("Vesileikit"), ...city];
+    at.hosts.cities.espoo = [paja("Vesileikit"), ...city.filter((e) => e.data_source !== "helsinki")];
+    at.hosts.cities.helsinki.push(...city.filter((e) => e.data_source === "helsinki"));
     at.hosts.museums.push(...museums.map((m, i) => ({ id: 801 + i, museum: "Espoon kaupunginmuseo, KEKSI", text: "x", days: "26.12.2026", ...m })));
-    const text = await at.answers.find({ area: "Espoo", ...ask });
+    const text = await at.answers.find(ask);
     return [lines(text).filter((l) => /lumipaja/i.test(l)).map((l) => l.split(" · ").at(-1)), Number(/(\d+) cancelled/.exec(text)?.[1] ?? 0)];
   };
 
@@ -441,6 +444,7 @@ describe("a cancelled event", () => {
     for (const off of [paja("PERUTTU: Lumipaja"), paja("Peruttu - Lumipaja!", { status: "EventCancelled" }), paja("Lumipaja", { status: "EventCancelled" }), paja("Lumipaja", { status: "EventPostponed" })]) {
       expect(await listed([off], [{ name: "Lumipaja" }])).toEqual([[], 1]);
     }
+    expect(await listed([paja("PERUTTU: Lumipaja"), there("Lumipaja", { ages: [3, 6] })], [])).toEqual([[], 1]);
     // The other way round, and in both
     expect(await listed([paja("Lumipaja")], [{ name: "PERUTTU: Lumipaja" }])).toEqual([[], 1]);
     expect(await listed([paja("PERUTTU: Lumipaja")], [{ name: "PERUTTU Lumipaja" }])).toEqual([[], 1]);
@@ -456,6 +460,10 @@ describe("a cancelled event", () => {
     ["one that says no place", [paja("PERUTTU: Lumipaja", {}, "")], [{ name: "Lumipaja" }], ["museot:801"]],
     ["one that's called something else", [paja("PERUTTU: Lumipaja")], [{ name: "Iso lumipaja" }, { name: "Lumipaja vauvoille" }], ["museot:801", "museot:802"]],
     ["the same one at another time", [paja("PERUTTU: Lumipaja"), paja("Lumipaja", { id: "espooevents:later", from: "14:00", to: "15:00" })], [{ name: "Lumipaja" }], ["espooevents:later"]],
+    ["the same one at another time, in another source", [paja("PERUTTU: Lumipaja"), there("Lumipaja", { id: "helsinki:later", from: "14:00", to: "15:00" })], [], ["helsinki:later"]],
+    ["the days before, of one that's open for longer", [paja("PERUTTU: Lumipaja", { day: SUNDAY, lastDay: "2027-01-10" })], [{ name: "Lumipaja", days: "26.12.2026 - 3.1.2027" }], ["museot:801"]],
+    ["the same one for other ages, in another source", [paja("PERUTTU: Lumipaja", { ages: [3, 6] }), there("Lumipaja", { id: "helsinki:big", ages: [7, 12] })], [], ["helsinki:big"]],
+    ["one at a place of the same name in another town", [paja("PERUTTU: Lumipaja", {}, "KEKSI"), there("Lumipaja", { id: "helsinki:there" }, "KEKSI", "Helsinki")], [], ["helsinki:there"]],
     ["the same one for other ages", [paja("PERUTTU: Lumipaja", { ages: [3, 6] }), paja("Lumipaja", { id: "espooevents:big", ages: [7, 12] })], [], ["espooevents:big"]],
     ["one that the same city has again", [paja("PERUTTU: Lumipaja"), paja("Lumipaja", { id: "espooevents:again" })], [{ name: "Lumipaja" }], ["espooevents:again"]],
   ])("takes nothing else with it: %s", async (_, city, museums, stay) => {

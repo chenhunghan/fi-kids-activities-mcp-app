@@ -120,6 +120,16 @@ describe("no question lasts longer than 45 seconds", () => {
     expect(again!.text).not.toContain("NOT ALL");
   });
 
+  test("whoever waited in vain hears the service's own reason when there's one by then", async () => {
+    // On a computer another assistant's process can be the one that asks
+    const at = program({ alone: (name, run) => (name === "espoo" ? new Promise(() => undefined) : run()) });
+    setTimeout(() => at.kept.put("away espoo", { why: "Espoo's event service didn't answer. It's asked again after 10:33." }, 10 * MINUTE), 40 * SECOND);
+    const [answer] = await at.all((a) => a.find({ area: "Espoo" }));
+    expect(answer!.took).toBe(END);
+    expect(answer!.text).toContain("NOT ALL: Espoo's event service didn't answer. It's asked again after 10:33.");
+    expect(answer!.text).not.toContain("couldn't be asked in time");
+  });
+
   test("whoever gets a part, because there was no time for the rest, hears when that's asked for", async () => {
     // Two pages of the first search, and then no time for the second one
     const at = program({ after: (host) => (host === HELSINKI ? 19 * SECOND : QUICK) });
@@ -255,11 +265,29 @@ describe("after a failure", () => {
   });
 
   test("an event whose id somebody made up closes nothing, whatever the service says about it", async () => {
-    const at = program({ instead: (_, path) => (/\/event\/x|\/events\/\d/.test(path) ? { status: 500 } : /\/event\/y/.test(path) ? { body: "<html>" } : undefined) });
-    for (const id of ["helsinki:x1", "x:x2", "x:x3", "y:y1", "y:y2", "espooevents:x1", "espooevents:x2", "sampo:1", "sampo:2", "sampo:3"]) await at.all((a) => a.event({ id: id.replace(/^([xy]):/, "other:$1") }));
+    const at = program({ instead: (_, path) => (/\/event\/\w+:x|\/events\/[12]$/.test(path) ? { status: 500 } : /\/event\/\w+:y|\/events\/[34]$/.test(path) ? { body: "<html>" } : undefined) });
+    for (const prefix of ["helsinki", "other", "espooevents", "sampo"]) for (const id of prefix === "sampo" ? [1, 2, 3, 4] : ["x1", "x2", "y1", "y2"]) expect((await at.all((a) => a.event({ id: `${prefix}:${id}` })))[0]!.text).toMatch(/answered with/);
     at.instead = () => undefined;
     const [all] = await at.all((a) => a.find({}));
     expect(all!.text).not.toContain("NOT ALL");
+  });
+
+  const SAMPO = "nukketeatterisampo.fi";
+  test.each([
+    [ESPOO, "Espoo", "espooevents:x1"],
+    [SAMPO, "Helsinki", "sampo:1"],
+  ])("nor does it count as the first of two failures at %s, or as the second one", async (host, area, id) => {
+    const [bad, good] = different(2, area) as [(a: Answers) => Promise<string>, (a: Answers) => Promise<string>];
+    const event = (a: Answers): Promise<string> => a.event({ id });
+    for (const wrong of [{ status: 500 }, { body: "<html>" }]) for (const both of [[event, bad], [bad, event]]) {
+      const at = program({ instead: (h, path) => (h === host && /2027-01-04|:x1|\/events\/1$/.test(path) ? wrong : undefined) });
+      at.hosts.cities.espoo.push(eventIn("espoo", { name: "Pulkkapäivä", day: "2027-01-05", from: "10:00", to: "11:00" }));
+      at.hosts.places.sampo.push({ name: "Pulkkapäivä", day: "2027-01-05", from: "10:00" });
+      for (const ask of both) expect((await at.all(ask))[0]!.text).toMatch(/answered with/);
+      const [fine] = await at.all(good);
+      expect(fine!.text).toContain("Pulkkapäivä");
+      expect(fine!.text).not.toContain("NOT ALL");
+    }
   });
 
   test("what one assistant has no more requests for isn't what the next one gets", async () => {
