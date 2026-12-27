@@ -13,7 +13,7 @@ export interface Days {
 }
 export const MOST_DAYS = 31;
 /** Nobody has a programme for later days, and a service may only say that it has an error */
-const MOST_AHEAD = 2 * 365;
+export const MOST_AHEAD = 2 * 365;
 
 const partsOf = (at: number): Record<string, string> => Object.fromEntries(FORMAT.formatToParts(at).map(({ type, value }) => [type, value]));
 

@@ -1,7 +1,7 @@
 /** The own pages of theatres, museums and a parish: what's read from each, and that a changed page is never "nothing on". */
 import { describe, expect, test } from "vitest";
 import { eventOf, hoursIn, spanIn } from "../src/data/page.ts";
-import { momentAt } from "../src/when.ts";
+import { addDays, momentAt } from "../src/when.ts";
 import type { Heard } from "./emulator/hosts.ts";
 import { PLACES, type Show } from "./emulator/places.ts";
 import { eventIn } from "./emulator/samples.ts";
@@ -205,6 +205,14 @@ describe("the church in Vantaa", () => {
     expect(line(text, "Perhekirkko")).toMatch(/^- 16:00 Perhekirkko/);
     const one = await at.answers.event({ id: idIn(line(text, "Perhekerho")) });
     expect(one).toContain("When: Saturday 26 December 2026, 09:00–11:00");
+  });
+
+  test("whatever is listed can be opened, also on the last day that can be asked for", async () => {
+    const at = await program(FRIDAY);
+    const last = "2028-12-24";
+    at.hosts.places.church.push(club(last));
+    await expect(at.answers.find({ from: addDays(last, 1) })).rejects.toThrow("within two years");
+    expect(await at.answers.event({ id: idIn(line(await at.answers.find({ area: "Vantaa", from: last }), "Perhekerho")) })).toContain("When: Sunday 24 December 2028, 09:00–11:00");
   });
 
   test("page after page up to four, and then up to which day it's whole", async () => {
