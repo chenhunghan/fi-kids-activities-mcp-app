@@ -7,7 +7,7 @@ import { CHANGED, detailsFrom, eventOf, LIMITS, linkIn, idOf, partsAt, type Sour
 import type { Found, Reader } from "./reader.ts";
 import { plain } from "../text.ts";
 
-const IT: Source = { id: "vantaasrk", name: "The church in Vantaa", credit: "the church in Vantaa", most: 30, cities: ["Vantaa"], marked: "children and families with children (the church in Vantaa)" };
+export const PARISH: Source = { id: "vantaasrk", name: "The church in Vantaa", credit: "the church in Vantaa", most: 30, cities: ["Vantaa"], marked: "children and families with children (the church in Vantaa)" };
 const SITE = "https://kirkkovantaalla.fi";
 /** "Lapset ja lapsiperheet" */
 const FAMILIES = "filter_pwd_events_target_group[]=1750";
@@ -32,7 +32,7 @@ function read(row: string): Event | undefined {
   const place = plain(/<span>([^<]*)<\/span>\s*<\/div>\s*(?:<\/header>|$)/.exec(row.split("</article>")[0]!)?.[1] ?? "") || parish || "place not given";
   // One of many has a number at the end of its address
   const series = /\/\d+\/$/.test(link);
-  return eventOf({ id: `${idOf(IT, link)}-${times.day.replaceAll("-", "")}`, name: { fi: name }, short: { fi: textIn(row, "p", "post-excerpt") }, place, city: "Vantaa", link, ...times, series, regular: series || CLUB.test(name) });
+  return eventOf({ id: `${idOf(PARISH, link)}-${times.day.replaceAll("-", "")}`, name: { fi: name }, short: { fi: textIn(row, "p", "post-excerpt") }, place, city: "Vantaa", link, ...times, series, regular: series || CLUB.test(name) });
 }
 
 export function parishReader(gate: Gate): Reader {
@@ -47,18 +47,18 @@ export function parishReader(gate: Gate): Reader {
     };
     for (let page = 1; page <= MOST_PAGES; page++) {
       try {
-        const { body } = await gate.ask(IT, `${SITE}/tapahtumahaku/${page > 1 ? `sivu/${page}/` : ""}?${FAMILIES}&filter_start_date=${days.from}&filter_end_date=${days.to}`, LIMITS);
+        const { body } = await gate.ask(PARISH, `${SITE}/tapahtumahaku/${page > 1 ? `sivu/${page}/` : ""}?${FAMILIES}&filter_start_date=${days.from}&filter_end_date=${days.to}`, LIMITS);
         // Without this it didn't understand what was asked, and gives everything
-        if (!/data-filters-active="true"/.test(body)) throw gate.failed(IT, CHANGED);
+        if (!/data-filters-active="true"/.test(body)) throw gate.failed(PARISH, CHANGED);
         const rows = partsAt(body, /<article\b[^>]*content-listing-pwd_event__article/);
         const found = rows.map(read);
         const good = found.filter((e) => e !== undefined);
-        if (rows.length ? !good.length : page > 1 || !NONE.test(body)) throw gate.failed(IT, CHANGED);
-        if (good.length && !within(good, { from: addDays(days.from, -1), to: addDays(days.to, 1) }).length) throw gate.failed(IT, "answered about other days than were asked for");
+        if (rows.length ? !good.length : page > 1 || !NONE.test(body)) throw gate.failed(PARISH, CHANGED);
+        if (good.length && !within(good, { from: addDays(days.from, -1), to: addDays(days.to, 1) }).length) throw gate.failed(PARISH, "answered about other days than were asked for");
         odd += found.length - good.length;
         events.push(...good);
         if (!new RegExp(`/tapahtumahaku/sivu/${page + 1}/`).test(body)) break;
-        if (page === MOST_PAGES) missing.push(`${IT.name} has more events on these ${daysBetween(days.from, days.to) + 1} days than were read: ${upTo()}.`);
+        if (page === MOST_PAGES) missing.push(`${PARISH.name} has more events on these ${daysBetween(days.from, days.to) + 1} days than were read: ${upTo()}.`);
       } catch (err) {
         if (page === 1 || !(err instanceof Tell)) throw err;
         broken = true;
@@ -66,15 +66,15 @@ export function parishReader(gate: Gate): Reader {
         break;
       }
     }
-    return { at, events, missing: [...missing, ...unread(IT, odd)], broken };
+    return { at, events, missing: [...missing, ...unread(PARISH, odd)], broken };
   };
-  const find = (days: Days): Promise<Found> => gate.keep(IT, `events ${IT.id} ${days.from} ${days.to}`, () => load(days), ({ broken }) => (broken ? AWAY : 6 * HOUR));
+  const find = (days: Days): Promise<Found> => gate.keep(PARISH, `events ${PARISH.id} ${days.from} ${days.to}`, () => load(days), ({ broken }) => (broken ? AWAY : 6 * HOUR));
   return {
-    prefixes: [IT.id],
-    cities: IT.cities,
+    prefixes: [PARISH.id],
+    cities: PARISH.cities,
     districts: false,
-    credit: `${IT.credit}'s own site`,
-    own: IT.credit,
+    credit: `${PARISH.credit}'s own site`,
+    own: PARISH.credit,
     find,
     // Its day is in the id: that day's list has it
     async one(id) {
@@ -82,7 +82,7 @@ export function parishReader(gate: Gate): Reader {
       if (!isDay(day) || Math.abs(daysBetween(dateOf(gate.now()), day)) > NEAR) return undefined;
       const { at, events } = await find({ from: day, to: day });
       const event = events.find((e) => e.id === id);
-      return event && { at, details: detailsFrom(event, IT.marked) };
+      return event && { at, details: detailsFrom(event, PARISH.marked) };
     },
   };
 }

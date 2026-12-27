@@ -44,7 +44,7 @@ On Cloudflare, `src/worker`:
 1. Write in `docs/sources.md` what was seen: address, size, fields, what its robots.txt and terms say.
 2. Imitate it in `test/emulator`, with invented events in the shape that was seen, and write the test first.
 3. `src/data/<name>.ts`: a function that takes the gate and makes a `Reader`. Its events have ids `<name>:…`, their days, and only what the source says. Ask through `gate.ask`, keep through `gate.keep`. A page without any event it can read is `gate.failed(…)`, and one that's only about an event by its id has `one: true` too, so that a made-up id closes nothing. Entries that can't be read are counted in `missing`.
-4. One line in `src/data/readers.ts`, and its id in `SERVICE_IDS` in `gate.ts`, so that a reset waits for it.
+4. One line in `src/data/readers.ts`, and one in `SERVICES` there, so that a reset waits for it. `same: true` when the whole list is read whatever is asked.
 5. Dates come only from what the page marks as a date: a field, JSON-LD, a date element.
 
 The rest follows by itself: areas, ages, one line for each event, the same event from two sources once, and a failure in one line.

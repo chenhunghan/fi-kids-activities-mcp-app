@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import packageJson from "../../package.json" with { type: "json" };
 import { Answers } from "../answers.ts";
-import { Gate, SERVICE_IDS } from "../data/gate.ts";
-import { sourcesOver } from "../data/readers.ts";
+import { Gate } from "../data/gate.ts";
+import { SERVICES, sourcesOver } from "../data/readers.ts";
 import { send } from "../data/send.ts";
 import { createServer } from "../server.ts";
 import { Tell } from "../tell.ts";
@@ -39,7 +39,7 @@ async function main(command: string | undefined): Promise<void> {
       return runServer();
     case "reset": {
       const folder = openFolder();
-      await clear(folder, SERVICE_IDS);
+      await clear(folder, SERVICES.map(({ id }) => id));
       say(`Everything it kept is deleted from ${folder}.`);
       break;
     }

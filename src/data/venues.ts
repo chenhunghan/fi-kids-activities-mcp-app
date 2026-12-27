@@ -22,7 +22,7 @@ interface Venue extends Service {
   /** Its feed, or its list of events */
   path: string;
 }
-const venue = (name: VenueName, kind: Kind, site: string, path: string): Venue => ({ id: name.toLowerCase().replace(" ", ""), name, most: 12, kind, site, path });
+const venue = (name: VenueName, kind: Kind, site: string, path: string): Venue => ({ id: name.toLowerCase().replace(" ", ""), name, most: 12, same: true, kind, site, path });
 export const SERVICES: Record<VenueName, Venue> = {
   HAM: venue("HAM", "events", "https://www.hamhelsinki.fi", "/wp-json/wp/v2/events?per_page=100&lang=fi&_fields=id,link,title,excerpt,acf,lang,modified"),
   "Amos Rex": venue("Amos Rex", "events", "https://amosrex.fi", "/wp-json/wp/v2/events?per_page=50&lang=fi&_fields=id,link,title,content,acf,lang,modified"),

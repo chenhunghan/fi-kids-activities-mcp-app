@@ -13,8 +13,8 @@ import { type Gate, HOUR, type Service } from "./gate.ts";
 export const KINDS = ["playground", "library", "pool", "rink", "sledding_hill", "youth_centre"] as const;
 export type Kind = (typeof KINDS)[number];
 
-const MAP: Service & { url: string } = { id: "servicemap", name: "The cities' Service Map", most: 60, url: "https://api.hel.fi/servicemap/v2/unit/" };
-const HAUKI: Service & { url: string } = { id: "hauki", name: "Helsinki's opening hours service", most: 60, url: "https://hauki.api.hel.fi/v1/opening_hours/" };
+export const MAP: Service & { url: string } = { id: "servicemap", name: "The cities' Service Map", most: 60, url: "https://api.hel.fi/servicemap/v2/unit/" };
+export const HAUKI: Service & { url: string } = { id: "hauki", name: "Helsinki's opening hours service", most: 60, url: "https://hauki.api.hel.fi/v1/opening_hours/" };
 const LIMITS = { ms: 10_000, bytes: 3_000_000 };
 const STAFFED = 475;
 const PADDLING = 238;

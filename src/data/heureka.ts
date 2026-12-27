@@ -10,7 +10,7 @@ import { type Gate, HOUR } from "./gate.ts";
 import { CHANGED, detailsFrom, eventOf, hoursIn, LIMITS, type Source } from "./page.ts";
 import type { Found, Reader } from "./reader.ts";
 
-const IT: Source = { id: "heurekaday", name: "Heureka's day programme", credit: "Heureka", most: 12, cities: ["Vantaa"], marked: "the daily programme of a science centre for families" };
+export const HEUREKA: Source = { id: "heurekaday", name: "Heureka's day programme", credit: "Heureka", most: 12, same: true, cities: ["Vantaa"], marked: "the daily programme of a science centre for families" };
 const PAGE = "https://www.heureka.fi/pages/tapahtumakalenteri";
 /** The part of it with the data: a fourteenth of the page. Its name changes when the site gets a new look */
 const PART = `${PAGE}?section_id=template--25582211072381__event_calendar_2025_YGhQLi`;
@@ -94,27 +94,27 @@ const said = (programme: Programme, day: Day): string => timesOn(programme, day)
 export function heurekaReader(gate: Gate): Reader {
   const all = (): Promise<Programme> =>
     gate.keep(
-      IT,
+      HEUREKA,
       "events heurekaday",
       async () => {
         const at = gate.now();
-        const part = await gate.ask(IT, PART, LIMITS, { orNone: true });
-        const found = programmeIn(part.body, at) ?? programmeIn((await gate.ask(IT, PAGE, LIMITS)).body, at);
-        if (!found) throw gate.failed(IT, CHANGED);
+        const part = await gate.ask(HEUREKA, PART, LIMITS, { orNone: true });
+        const found = programmeIn(part.body, at) ?? programmeIn((await gate.ask(HEUREKA, PAGE, LIMITS)).body, at);
+        if (!found) throw gate.failed(HEUREKA, CHANGED);
         return found;
       },
       () => 6 * HOUR,
     );
   const on = (programme: Programme, day: Day): Event | undefined => {
     const [first] = timesOn(programme, day);
-    return first && eventOf({ id: `${IT.id}:${day.replaceAll("-", "")}`, name: { fi: "Heurekan päivän ohjelma" }, short: { fi: `${sayDay(day)}: ${said(programme, day)}` }, place: "Tiedekeskus Heureka", city: "Vantaa", link: PAGE, day, time: first.times[0], series: true });
+    return first && eventOf({ id: `${HEUREKA.id}:${day.replaceAll("-", "")}`, name: { fi: "Heurekan päivän ohjelma" }, short: { fi: `${sayDay(day)}: ${said(programme, day)}` }, place: "Tiedekeskus Heureka", city: "Vantaa", link: PAGE, day, time: first.times[0], series: true });
   };
   return {
-    prefixes: [IT.id],
-    cities: IT.cities,
+    prefixes: [HEUREKA.id],
+    cities: HEUREKA.cities,
     districts: false,
-    credit: `${IT.credit}'s own site`,
-    own: IT.credit,
+    credit: `${HEUREKA.credit}'s own site`,
+    own: HEUREKA.credit,
     async find({ from, to }): Promise<Found> {
       const programme = await all();
       const events: Event[] = [];
@@ -126,7 +126,7 @@ export function heurekaReader(gate: Gate): Reader {
       const programme = await all();
       const event = isDay(day) ? on(programme, day) : undefined;
       if (!event) return undefined;
-      return { at: programme.at, details: { ...detailsFrom(event, IT.marked), about: said(programme, day), when: [`${withYear(day)}, each show at its own times: see below`], series: true } };
+      return { at: programme.at, details: { ...detailsFrom(event, HEUREKA.marked), about: said(programme, day), when: [`${withYear(day)}, each show at its own times: see below`], series: true } };
     },
   };
 }

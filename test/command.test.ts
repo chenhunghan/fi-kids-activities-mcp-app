@@ -1,13 +1,15 @@
 import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { SERVICE_IDS } from "../src/data/gate.ts";
+import { SERVICES } from "../src/data/readers.ts";
 import { clear, FILE, locked, lockOf, openKept } from "../src/local/files.ts";
 import { call, computer } from "./support/computer.ts";
 import { later, onDisk, program, temporaryFolder, until } from "./support/setup.ts";
 
 const ended = (child: { once(event: "exit", fn: (code: number | null) => void): unknown }) => new Promise<number | null>((done) => child.once("exit", done));
 const ESPOO = { when: "next_week", area: "Espoo" };
+
+const IDS = SERVICES.map(({ id }) => id);
 
 describe("the command", () => {
   test("answers an assistant, and what it read is there the next time, in a folder that only this person can read", async () => {
@@ -86,14 +88,14 @@ describe("the command", () => {
     // One that's missing in the list wouldn't be waited for
     const at = await program("2026-12-25T10:21:00+02:00");
     await Promise.all([at.answers.find({}), at.answers.news({}), at.answers.places({ area: "Kallio" })]);
-    expect(new Set(SERVICE_IDS)).toEqual(new Set(at.database.all("SELECT name FROM kept WHERE name LIKE 'times asked %'").map((r) => String(r["name"]).slice(12))));
-    for (const service of [SERVICE_IDS[0]!, SERVICE_IDS.at(-1)!]) {
+    expect(new Set(IDS)).toEqual(new Set(at.database.all("SELECT name FROM kept WHERE name LIKE 'times asked %'").map((r) => String(r["name"]).slice(12))));
+    for (const service of [IDS[0]!, IDS.at(-1)!]) {
       const folder = temporaryFolder();
       const { kept, close } = openKept(join(folder, FILE));
       later(close);
       let answer = (): void => undefined;
       const asking = locked(join(folder, lockOf(service)), () => new Promise<void>((done) => (answer = () => done(kept.put("events", 1)))));
-      const reset = clear(folder, SERVICE_IDS);
+      const reset = clear(folder, IDS);
       answer();
       expect(kept.get("events")).toBe(1);
       await Promise.all([asking, reset]);

@@ -15,15 +15,14 @@ export const HOUR = 60 * MINUTE;
 export const AWAY = 2 * MINUTE;
 
 export interface Service {
-  /** For the storage, and in SERVICE_IDS */
+  /** For the storage */
   id: string;
   name: string;
   /** Requests an hour at most */
   most: number;
+  /** It's asked for the same whatever the question is, so one reading serves them all */
+  same?: true;
 }
-
-/** Every service's id. On a computer, a reset waits for all of them */
-export const SERVICE_IDS = ["helsinki", "espoo", "ham", "amosrex", "heureka", "korkeasaari", "ateneum", "kiasma", "museot", "heurekaday", "sampo", "raatikko", "kapsakki", "cirko", "merkki", "ilmailumuseo", "teatterimuseo", "vantaasrk", "hurjaruuth", "svenskateatern", "netticket", "servicemap", "hauki"];
 
 /** One question waits for so many answers at once. Cloudflare lets six connections of a request wait, and a seventh would use up its time in the queue */
 const AT_ONCE = 6;
