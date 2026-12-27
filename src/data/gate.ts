@@ -4,6 +4,7 @@
  * storage, so another process, or the server after a restart, knows it too.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 import type { Kept } from "../kept.ts";
 import { Tell } from "../tell.ts";
 import { clock } from "../when.ts";
@@ -72,6 +73,9 @@ interface Load {
 const loading = new AsyncLocalStorage<Load>();
 /** The service failed in what was asked, and that isn't asked again for a while */
 class Failure extends Tell {}
+
+/** The storage's names can be read there. This one doesn't tell which district it was, or what somebody typed as an event's id */
+export const named = (what: string, asked: string): string => `${what} ${createHash("sha256").update(asked).digest("hex").slice(0, 20)}`;
 
 /** Runs one at a time for each service: on a computer over all of its processes */
 export type Alone = <T>(name: string, run: () => Promise<T>) => Promise<T>;

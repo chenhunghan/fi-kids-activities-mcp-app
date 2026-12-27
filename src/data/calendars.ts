@@ -3,7 +3,7 @@ import type { CityName } from "../areas.ts";
 import { plain } from "../text.ts";
 import { type Day, isDay } from "../when.ts";
 import { type Event, timesOf } from "./events.ts";
-import { AWAY, type Gate, HOUR } from "./gate.ts";
+import { AWAY, type Gate, HOUR, named } from "./gate.ts";
 import { CHANGED, detailsFrom, eventOf, LIMITS, type Source, unread } from "./page.ts";
 import type { Found, Reader } from "./reader.ts";
 import { Tell } from "../tell.ts";
@@ -94,7 +94,7 @@ export function calendarReader(gate: Gate, it: Theatre): Reader {
       if (!number) return undefined;
       const { at, event } = await gate.keep<{ at: number; event?: Event }>(
         it,
-        `event ${id}`,
+        named("event", id),
         async () => {
           const at = gate.now();
           const { status, body } = await gate.ask(it, `${it.site}${PATH}/${number}`, LIMITS, { orNone: true, one: true });

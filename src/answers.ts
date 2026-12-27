@@ -150,7 +150,7 @@ export class Answers {
 
   async event({ id }: { id: string }): Promise<string> {
     const wanted = id.trim();
-    if (!/^[a-z][a-z_]*:[\w-]+$/i.test(wanted) || wanted.length > 80) throw new Tell(`${quote(wanted, 60)} isn't an event's id. kids_find gives them at the end of each line.`);
+    if (!ID.test(wanted) || wanted.length > 80) throw new Tell(`${quote(wanted, 60)} isn't an event's id. kids_find gives them at the end of each line.`);
     const reader = readerOf(this.sources.readers, wanted);
     const answer = await reader.one(wanted);
     if (!answer) throw new Tell(`There's no event ${wanted} any more. Look for it again with kids_find.`);
@@ -209,6 +209,8 @@ export class Answers {
   }
 }
 
+/** "helsinki:agptw7lcha", "jiiri:41afdd0e-2fec-…", "hkm:wp-1385". All that were seen are like this, and little that somebody could write instead is */
+const ID = /^[a-z][a-z_]*:[a-z\d]+(?:-[a-z\d]+)*$/;
 const FREE = 'Free is only what the data calls free. One that\'s free for children alone isn\'t in this, and one that is can still cost something for a part: kids_event has its text.';
 
 /** Those with a licence as it asks, and the places' own pages by their short names */

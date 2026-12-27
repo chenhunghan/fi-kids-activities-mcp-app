@@ -3,12 +3,11 @@
  * Helsinki's Hauki. The point is a district's (points.ts), never where somebody is.
  * docs/sources.md says what was seen of both.
  */
-import { createHash } from "node:crypto";
 import type { Point } from "../points.ts";
 import { tidy } from "../text.ts";
 import { addDays, dateOf, type Day, daysBetween, isDay } from "../when.ts";
 import { original, wordsOf } from "./events.ts";
-import { type Gate, HOUR, type Service } from "./gate.ts";
+import { type Gate, HOUR, named, type Service } from "./gate.ts";
 
 export const KINDS = ["playground", "library", "pool", "rink", "sledding_hill", "youth_centre"] as const;
 export type Kind = (typeof KINDS)[number];
@@ -99,9 +98,6 @@ export class Nearby {
     );
   };
 }
-
-/** The storage's names can be read there: this one doesn't tell which district it was */
-const named = (what: string, query: string): string => `${what} ${createHash("sha256").update(query).digest("hex").slice(0, 20)}`;
 
 function rowsIn(gate: Gate, service: Service, body: string): { rows: Raw[]; count: number } {
   let answer: Raw | null | undefined;

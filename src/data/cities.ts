@@ -7,7 +7,7 @@ import type { CityName } from "../areas.ts";
 import { Tell } from "../tell.ts";
 import { addDays, type Day, type Days, sayDay } from "../when.ts";
 import { type Details, detailsOf, type Event, KEYWORDS, original, readEvent, timesOf, wordsOf } from "./events.ts";
-import { AWAY, type Gate, HOUR, type Service } from "./gate.ts";
+import { AWAY, type Gate, HOUR, named, type Service } from "./gate.ts";
 import type { Found, Reader } from "./reader.ts";
 
 interface Api extends Service {
@@ -207,7 +207,7 @@ export class City implements Reader {
     const city = this.city;
     const { at, details } = await this.gate.keep<{ at: number; details?: Details }>(
       city,
-      `event ${id}`,
+      named("event", id),
       async () => {
         const at = this.gate.now();
         const { status, body } = await this.gate.ask(city, `${city.url}${id}/?format=json&include=location`, { ms: 20_000, bytes: 1_000_000 }, { orNone: true, one: true });
