@@ -35,7 +35,7 @@ It only reads, and only when an assistant asks, which can be in a routine. The c
 
 | What | Until |
 | --- | --- |
-| The children's events of the days you asked for, and events you opened. They're public. They show which days you asked about. What was given as an event's id isn't written down, only a hash of it | An hour |
+| The children's events of the days you asked for, and events you opened. They're public. They show which days you asked about. An event is kept under a hash of its id, so something else that was given as one can't be read | An hour |
 | Museums' and other places' events and news | 6 hours |
 | Helsinki's courses | 12 hours |
 | Places near a district, and their hours. The name it's kept under doesn't show the district, but the places do | An hour |
@@ -68,7 +68,7 @@ The program has no address of its own: only the assistant that started it can ta
 The code also has a second server, for everybody and without a sign-in (`src/public`). It's no part of your own copy, and no setting opens yours. What's different there:
 
 - **Anybody can ask it.** It has no PIN and no key, it knows nobody, and it gives everyone the same answers.
-- **What it keeps isn't encrypted.** It's in a Durable Object inside the EU, for as long as the table above says, and whoever runs the server can read it: the events, courses and news that were read, with the days they were asked for, the events that somebody opened, and the places near a district with their hours, which show which district it was. An age, words, a district's name and what was given as an event's id are never written down.
+- **What it keeps isn't encrypted.** It's in a Durable Object inside the EU, for as long as the table above says, and whoever runs the server can read it: the events, courses and news that were read, with the days they were asked for, the events that somebody opened, and the places near a district with their hours, which show which district it was. An age, words and a district's name are never written down. Something else that was given as an event's id is there only as a hash.
 - **An answer says how old its data can be, not when it was read,** except the news, which are read for everybody at once. A time would show that somebody else had asked for the same. Others can still tell it sometimes, but never who it was: a kept answer comes faster, and one that lacks something says when that's asked for again.
 - **It doesn't write down who asks.** To count requests it has internet addresses in memory only, for up to an hour. One address gets 100 requests a minute. All together get 1,500 an hour, and one address at most half of what the others have left of them. IPv6 addresses that begin with the same 48 bits count as one.
 - **It writes down when one of 64 groups of addresses made it ask a source** whose answer depends on the question, such as a city's events, so that one caller gets at most half of what the others have left of an hour's requests. That counts for an hour, and is deleted within two, or later if nobody asks for anything new. Cloudflare can restore it for up to 30 days after that. Together with the time of what was read it shows which group that was read for, and not who.

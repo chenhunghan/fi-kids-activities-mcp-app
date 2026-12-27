@@ -6,7 +6,7 @@ An MCP server that tells parents what's on for children in Helsinki, Espoo and V
 
 - Say more than the data does: no price, age or time that isn't given, no "event" made out of a news post, no date read out of running text.
 - Let an empty list stand for a failure. A source that failed, changed its shape or was cut short is named in the answer. Another town than the three is refused.
-- Send anything about the question to a source except the days, or write it down: no age, district or word, and what was given as an event's id only as a hash. The one exception is `kids_places`: it sends the fixed point of the district (`src/points.ts`) and the kind of place. No address is ever asked for, taken or sent. No log.
+- Send anything about the question to a source except the days, or write it down: no age, district or word, and an event is kept under a hash of its id, because anything can be given as one. The one exception is `kids_places`: it sends the fixed point of the district (`src/points.ts`) and the kind of place. No address is ever asked for, taken or sent. No log.
 - Contact a real service from a test. While developing, fetch a page once, keep it outside the project and work from that. No real event or text goes into this repository.
 - Pass for a browser, run a page's script, or ask more often than `src/data/gate.ts` lets.
 - Open any other page of ateneum.fi or kiasma.fi than their feeds: their robots.txt closes the sites.
