@@ -173,10 +173,22 @@ export function timesOf(raw: Raw): Times | undefined {
   return { day: start.day, ...(time && { time }), lastDay, until, over: end.at };
 }
 
-const OFF = /^\W*(?:peru(?:ttu|utettu|utunut)|cancell?ed|inställ[dt])(?!\p{L})/iu;
+/**
+ * "PERUTTU: Lumipaja", "Lumipaja (peruttu)", "PERUTTU/CANCELLED Lumipaja": at the start or
+ * the end of a name, with a sign beside it or in capitals. "Peruttu joulu" is a show.
+ */
+const OFF = (() => {
+  const [word, sign, none] = ["(?:peru(?:ttu|utettu|utunut)|cancell?ed|inställ[dt])", "[:\\-–—/!()\\[\\]]", "[^\\p{L}\\p{N}]*"];
+  const words = `${word}(?:\\s*/\\s*${word})*(?!\\p{L})`;
+  // The longest first: a slash between two of them is also a sign
+  const both = `${word}(?:\\s*/\\s*${word})+(?!\\p{L})`;
+  const signed = new RegExp(`^${none}(?:${both}|${words}(?=\\s*${sign}))|(?:${sign}\\s*${words}|(?<!\\p{L})${words}(?=\\s*${sign}))${none}$`, "iu");
+  const capitals = words.replaceAll(word, "(?:PERU(?:TTU|UTETTU|UTUNUT)|CANCELL?ED|INSTÄLL[DT])");
+  return [signed, new RegExp(`^${none}${capitals}|(?<!\\p{L})${capitals}${none}$`, "u")];
+})();
 /** "PERUTTU: Lumipaja", which is how all of them say it */
-export const saysOff = (name: Words): boolean => Object.values(name).some((n) => OFF.test(n));
-export const withoutOff = (name: string): string => name.replace(OFF, "");
+export const saysOff = (name: Words): boolean => Object.values(name).some((n) => OFF.some((off) => off.test(n)));
+export const withoutOff = (name: string): string => OFF.reduce((text, off) => text.replace(off, ""), name);
 export const isOff = (raw: Raw): boolean => ["EventCancelled", "EventPostponed"].includes(String(raw["event_status"])) || saysOff(wordsOf(raw["name"]));
 
 /** With both days when there are two */

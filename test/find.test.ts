@@ -470,6 +470,16 @@ describe("a cancelled event", () => {
     expect(await listed(city, museums, { from: "2026-12-25", to: SUNDAY })).toEqual([stay, 1]);
   });
 
+  test.each([
+    ["PERUTTU/CANCELLED: Lumipaja"], ["Peruttu / Inställt Lumipaja"], ["PERUTTU Lumipaja"], ["Peruttu! Lumipaja"], ["(Peruttu) Lumipaja"], ["[Peruttu] Lumipaja"], ["Peruttu – Lumipaja"],
+    ["Lumipaja PERUTTU"], ["Lumipaja 26.12. PERUTTU"], ["Lumipaja (peruttu)"], ["Lumipaja - peruttu"], ["Lumipaja: Peruttu"], ["Lumipaja / cancelled"], ["Lumipaja PERUTTU/CANCELLED!"],
+  ])("can be called %s", async (name) => {
+    expect(await listed([paja(name)], [{ name: "Lumipaja" }])).toEqual([[], 1]);
+  });
+  test.each(["Peruttu lumipaja", "Lumipaja ja peruttu joulu", "Lumipaja, joka oli peruttu", "Perutturetki: Lumipaja", "Lumipaja: Peruttu joulu", "Lumipaja EIPERUTTU"])("isn't one that's really called %s", async (name) => {
+    expect(await listed([paja(name, { id: "espooevents:real" })], [])).toEqual([["espooevents:real"], 0]);
+  });
+
   test("is one on a place's own page and on a museum's too, and kids_event says so", async () => {
     const at = await program(FRIDAY);
     at.hosts.places.church.push({ name: "PERUTTU Perhekerho", day: SATURDAY, from: "10:00", slug: "perhekerho/7" }, { name: "Perunapaja", day: SATURDAY, from: "10:00" });

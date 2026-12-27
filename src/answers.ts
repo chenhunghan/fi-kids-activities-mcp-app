@@ -36,7 +36,7 @@ const plainName = (e: Event): string => {
   if (known !== undefined) return known;
   const name = withoutOff(original(e.name) ?? "")
     .toLowerCase()
-    .replace(/\s*(?:\p{L}{2}\s*)?\d{1,2}\.\s?\d{1,2}\.(?:\d{4})?\s*$/u, "")
+    .replace(/\s*(?:(?<!\p{L})\p{L}{2}\s*)?\d{1,2}\.\s?\d{1,2}\.(?:\d{4})?\s*$/u, "")
     .replace(/[^\p{L}\p{N}]/gu, "");
   plainNames.set(e, name);
   return name;
