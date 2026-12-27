@@ -10,7 +10,7 @@ import { type Gate, HOUR } from "./gate.ts";
 import { CHANGED, detailsFrom, eventOf, hoursIn, LIMITS, type Source } from "./page.ts";
 import type { Found, Reader } from "./reader.ts";
 
-export const HEUREKA: Source = { id: "heurekaday", name: "Heureka's day programme", credit: "Heureka", most: 12, same: true, cities: ["Vantaa"], marked: "the daily programme of a science centre for families" };
+export const HEUREKA: Source = { id: "heurekaday", name: "Heureka's day programme", credit: "Heureka", most: 12, alike: true, cities: ["Vantaa"], marked: "the daily programme of a science centre for families" };
 const PAGE = "https://www.heureka.fi/pages/tapahtumakalenteri";
 /** The part of it with the data: a fourteenth of the page. Its name changes when the site gets a new look */
 const PART = `${PAGE}?section_id=template--25582211072381__event_calendar_2025_YGhQLi`;

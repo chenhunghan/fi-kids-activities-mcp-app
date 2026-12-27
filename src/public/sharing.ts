@@ -40,22 +40,12 @@ export function untilShare(asked: { at: number; mine: boolean }[], most: number,
   return ms;
 }
 
-export interface Source {
-  /** In the storage */
-  id: string;
-  name: string;
-  /** It's asked for the same whatever the question is. One reading serves everybody then, so there's nothing to share */
-  same?: true;
-}
-const sourceOf = ({ what }: Limit): Source | undefined => SOURCES.find(({ id }) => what.endsWith(` ${id}`));
-
-/** In the public server the only limits that are kept are the sources'. Each caller has its share of each. */
+/** In the public server the only limits that are kept are the sources'. Each caller has its share of each, but not of one whose answers are alike for everybody. */
 export class SharedKept extends Kept {
   override allow(...limits: Limit[]): ReturnType<Kept["allow"]> {
-    const shared = limits.filter((limit) => !sourceOf(limit)?.same);
-    if (!shared.length) return super.allow(...limits);
     const by = groupOf(caller());
-    const all = shared.map((limit) => {
+    const sourceOf = ({ what }: Limit) => SOURCES.find(({ id }) => what.endsWith(` ${id}`));
+    const all = limits.filter((limit) => !sourceOf(limit)?.alike).map((limit) => {
       const own = { ...limit, what: `${limit.what} by ${by}` };
       const mine = this.times(own);
       const asked = this.times(limit).map((at) => {
@@ -65,10 +55,12 @@ export class SharedKept extends Kept {
       });
       return { limit, own, isFull: asked.length >= limit.most, waitMs: untilShare(asked, limit.most, limit.ms, this.now()) };
     });
-    const { limit, isFull, waitMs } = all.reduce((a, b) => (b.waitMs > a.waitMs ? b : a));
-    if (!waitMs) return super.allow(...limits, ...all.map(({ own }) => own));
+    const [longest] = all.sort((a, b) => b.waitMs - a.waitMs);
+    if (!longest?.waitMs) return super.allow(...limits, ...all.map(({ own }) => own));
+    const { limit, isFull, waitMs } = longest;
     if (isFull) return { ok: false, waitMs };
-    throw new Tell(`${sourceOf(limit)?.name ?? "This source"} is asked at most ${limit.most} times an hour. Your assistant's internet address, and addresses counted together with yours, have used their share, and the rest is for others. Ask again after ${clock(this.now() + waitMs + 59_999)}.`);
+    const source = sourceOf(limit)?.name ?? "This source";
+    throw new Tell(`${source} is asked at most ${limit.most} times an hour. Your assistant's internet address, and addresses counted together with yours, have used their share, and the rest is for others. Ask again after ${clock(this.now() + waitMs + 59_999)}.`);
   }
   private times = ({ what, ms }: Limit): number[] => (this.get<number[]>(`times ${what}`) ?? []).filter((at) => at > this.now() - ms);
 }

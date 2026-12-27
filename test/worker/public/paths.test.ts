@@ -3,6 +3,7 @@ import { type Browser, chromium } from "playwright";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import about from "../../../public.json" with { type: "json" };
 import packageJson from "../../../package.json" with { type: "json" };
+import { KEPT } from "../../../src/public/own.ts";
 import { OFFLINE, wcagProblems } from "../../support/browser.ts";
 import { publicServer } from "../../support/public.ts";
 import { later } from "../../support/setup.ts";
@@ -130,15 +131,18 @@ describe("the server card", () => {
   });
 });
 
-/** All that public.json says to people in this language */
+/** None means the whole of Finland */
+const places: { fi: string }[] = about.places;
+/** All that the page says to people in this language that's only this project's */
 const said = (language: "en" | "fi"): string[] => [
   about.title[language],
   about.about[language],
   ...about.examples[language],
-  ...about.places.map((place) => place.fi),
+  ...(places.length ? places.map((place) => place.fi) : [{ en: "All of Finland.", fi: "Koko Suomi." }[language]]),
   ...about.sources.flatMap((source) => [source.name, source.covers[language], source.licence[language].replace(/ \(.*/, "")]),
   about.limits[language],
   ...about.cannot[language],
+  KEPT[language],
 ];
 /** A page's text as a person sees it, without its marks */
 const plain = (html: string) => html.replace(/<style>[\s\S]*?<\/style>|<[^>]+>/g, "").replaceAll("&#39;", "'").replaceAll("&#38;", "&").replaceAll("&amp;", "&").replaceAll("&quot;", '"').replaceAll("&#34;", '"');

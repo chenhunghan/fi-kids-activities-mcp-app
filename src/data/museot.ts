@@ -10,7 +10,7 @@ import { type Gate, HOUR, type Service } from "./gate.ts";
 import { spanIn } from "./page.ts";
 import type { Found, Reader } from "./reader.ts";
 
-export const MUSEOT: Service = { id: "museot", name: "Museot.fi", most: 12, same: true };
+export const MUSEOT: Service = { id: "museot", name: "Museot.fi", most: 12, alike: true };
 const SITE = "https://museot.fi";
 const LIMITS = { ms: 10_000, bytes: 3_000_000 };
 

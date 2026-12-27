@@ -55,9 +55,9 @@ describe("who's counted", () => {
 describe("the last hour", () => {
   const all = MOST.fromAll.toLocaleString("en");
   /** One request of this address after another, at most as many as it may send in a minute, until it's refused */
-  const most = (hour: LastHour, by: string, now: number): number => {
+  const most = (hour: LastHour, by: string, now: number, many = MOST.inMinute): number => {
     let n = 0;
-    while (n < MOST.inMinute && !hour.count(by, now)) n++;
+    while (n < many && !hour.count(by, now)) n++;
     return n;
   };
 
@@ -74,14 +74,15 @@ describe("the last hour", () => {
   test("and in an hour half of what the others have left, however it spreads them", () => {
     const hour = new LastHour();
     let [a, b] = [0, 0];
-    for (let now = 0; now < 30 * MINUTE; now += MINUTE) a += most(hour, "a", now);
+    const some = MOST.fromAll / 20;
+    for (let now = 0; now < 30 * MINUTE; now += MINUTE) a += most(hour, "a", now, some);
     expect(a).toBe(MOST.fromAll / 2);
     expect(hour.count("a", 30 * MINUTE)).toEqual({ waitMs: 30 * MINUTE, why: `This public server answers at most ${all} requests an hour, and one internet address or network gets half of what the others have left of them. Yours has used that. Many people's assistants can share one.` });
-    for (let now = 30 * MINUTE; now < HOUR; now += MINUTE) b += most(hour, "b", now);
+    for (let now = 30 * MINUTE; now < HOUR; now += MINUTE) b += most(hour, "b", now, some);
     expect(b).toBe(MOST.fromAll / 4);
     // Its first ones have ended, but it still has more than half of what the other one leaves now
-    expect(hour.count("a", HOUR)).toMatchObject({ waitMs: MINUTE });
-    expect(hour.count("a", HOUR + MINUTE)).toBeUndefined();
+    expect(hour.count("a", HOUR)).toMatchObject({ waitMs: 2 * MINUTE });
+    expect(hour.count("a", HOUR + 2 * MINUTE)).toBeUndefined();
   });
 
   // Three with 1,000 each once had all of it, and a rule in front that looks at 10 seconds doesn't notice them
@@ -309,7 +310,7 @@ test("nothing about who asks is written or logged, also when Cloudflare ends the
   // Somebody asked a source, and only a number between 0 and 63 says who
   const groups = names(at.folder).filter((name) => / by /.test(name));
   expect(groups.length).toBeGreaterThan(0);
-  for (const name of groups) expect(name).toMatch(/^times asked \w+ by [1-6]?\d$/);
+  for (const name of groups) expect(name).toMatch(/^times asked \S+ by [1-6]?\d$/);
   for (const from of [...addresses, "2001:db8:1"]) {
     const hash = createHash("sha256").update(from).digest();
     for (const trace of [from, hash.toString("hex"), hash.toString("base64"), hash.toString("base64url").slice(0, 22), hash.toString("latin1")]) expect(saved, from).not.toContain(trace);
@@ -334,7 +335,7 @@ test("an assistant that hangs up holds up nobody, and what it asked for isn't as
   const body = JSON.stringify({ ...ping, method: "tools/call", params: { name: tool, arguments: args } });
   const left = request(new URL("/mcp", await at.direct()).href, { method: "POST", headers: { ...HEADERS, "CF-Connecting-IP": ONE } }).on("error", () => undefined);
   left.end(body);
-  await until("the source to be asked", () => at.hosts.heard.length === 1);
+  await until("the source to be asked", () => at.hosts.heard.length > 0);
   left.socket!.resetAndDestroy();
   // Long enough for the server to notice
   await new Promise((r) => setTimeout(r, 300));

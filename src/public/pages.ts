@@ -4,6 +4,7 @@ import packageJson from "../../package.json" with { type: "json" };
 import about from "../../public.json" with { type: "json" };
 import { escapeHtml, type Language, languageOf } from "../worker/html.ts";
 import { REPOSITORY } from "./limits.ts";
+import { KEPT } from "./own.ts";
 
 const HOUR = "public, max-age=3600";
 
@@ -47,6 +48,7 @@ const WORDS = {
     add: "Add this address to your AI assistant as a connector (an MCP server). There's no account and no password.",
     ask: "Then ask, for example",
     towns: "Towns",
+    everywhere: "All of Finland.",
     cannot: "It can't",
     sources: "Where it's from",
     limits: "Limits",
@@ -62,6 +64,7 @@ const WORDS = {
     add: "Lisää tämä osoite tekoälyavustajaasi MCP-palvelimeksi (englanniksi custom connector). Tunnusta tai salasanaa ei tarvita.",
     ask: "Kysy sitten esimerkiksi",
     towns: "Kaupungit",
+    everywhere: "Koko Suomi.",
     cannot: "Se ei osaa",
     sources: "Mistä tiedot tulevat",
     limits: "Rajoitukset",
@@ -77,6 +80,9 @@ const WORDS = {
 
 type Part = { heading: string; level: 1 | 2 } | { text: string } | { address: string } | { list: string[] };
 
+/** None at all means the whole of Finland */
+const places: { fi: string }[] = about.places;
+
 function parts(language: Language, origin: string, home?: string): Part[] {
   const w = WORDS[language];
   const rights = atHome(w.rights, home);
@@ -87,11 +93,11 @@ function parts(language: Language, origin: string, home?: string): Part[] {
     { text: w.add },
     { address: `${origin}/mcp` },
     ...section(w.ask, { list: about.examples[language] }),
-    ...section(w.towns, { text: `${about.places.map((place) => place.fi).join(", ")}.` }),
+    ...section(w.towns, { text: places.length ? `${places.map((place) => place.fi).join(", ")}.` : w.everywhere }),
     ...section(w.cannot, { list: about.cannot[language] }),
     ...section(w.sources, { list: about.sources.map((s) => `[${s.name}](${s.url}): ${s.covers[language]}. ${s.licence[language]}`) }),
     ...section(w.limits, { text: about.limits[language] }),
-    ...section(w.privacy, { text: w.noted }),
+    ...section(w.privacy, { text: `${w.noted} ${KEPT[language]}`.trim() }),
     ...(rights ? [{ text: `[${w.runs}](${rights})` }] : []),
     ...section(w.own, { text: w.copy }),
   ];

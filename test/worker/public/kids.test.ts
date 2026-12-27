@@ -86,7 +86,7 @@ test("a source without shares is asked for the same, whatever anybody asks, and 
     await question(at.answers).catch(() => undefined);
     for (const [id, all] of Map.groupBy(spy.mock.calls, ([service]) => service.id)) asked.set(id, (asked.get(id) ?? new Set()).add(all.map(([, url]) => url).sort().join(" ")));
   }
-  for (const { id, same } of SERVICES) expect([id, asked.get(id)!.size > 1]).toEqual([id, !same]);
+  for (const { id, alike } of SERVICES) expect([id, asked.get(id)!.size > 1]).toEqual([id, !alike]);
 });
 
 test("one caller leaves a part of a city's service for the others, also after the server has ended, and what it lacks isn't what they get", async () => {

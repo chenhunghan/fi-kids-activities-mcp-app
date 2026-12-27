@@ -21,7 +21,7 @@ export interface Service {
   /** Requests an hour at most */
   most: number;
   /** It's asked for the same whatever the question is, so one reading serves them all */
-  same?: true;
+  alike?: true;
 }
 
 /** One question waits for so many answers at once. Cloudflare lets six connections of a request wait, and a seventh would use up its time in the queue */

@@ -5,25 +5,20 @@ import { type Alone, Gate, HOUR } from "../../../src/data/gate.ts";
 import type { Send } from "../../../src/data/send.ts";
 import { SOURCES } from "../../../src/public/own.ts";
 import { page } from "../../../src/public/pages.ts";
-import { askingFor, groupOf, SharedKept, type Source, turns, untilShare } from "../../../src/public/sharing.ts";
+import { askingFor, groupOf, SharedKept, turns, untilShare } from "../../../src/public/sharing.ts";
 import { memory } from "../../support/setup.ts";
 
-type Limited = Source & { most: number };
-/** Those whose answers differ by the question, and those that are read once for everybody */
-const [SHARED, SAME] = [SOURCES.filter((source) => !source.same), SOURCES.filter((source) => source.same)] as [Limited[], Limited[]];
 const ONE = "192.0.2.1";
 /** Others, each in another of the 64 groups */
 const OTHERS = Array.from({ length: 250 }, (_, i) => `198.51.100.${i}`).filter((a, i, all) => groupOf(a) !== groupOf(ONE) && all.findIndex((b) => groupOf(b) === groupOf(a)) === i);
 const MINUTE = 60_000;
+/** Of one that's alike for everybody nobody has a share */
+const SHARED = SOURCES.filter((source) => !source.alike) as { id: string; name: string; most: number }[];
 /** What people are told about it */
 const told = async () => {
   const said = (language: string) => page(new Request("https://some.example.com/", { headers: { Accept: "text/markdown", "Accept-Language": language } })).text();
   return { en: await said("en"), fi: await said("fi"), security: readFileSync("SECURITY.md", "utf8") };
 };
-
-/** Each project's gate is asked in its own way: with what to make of an answer, or with its limits */
-type Ask = (...all: unknown[]) => Promise<unknown>;
-const EITHER = Object.assign((answer: unknown) => String(answer), { ms: 1_000, bytes: 1_000 });
 
 /** A gate over the same storage, whose clock the test moves. A new one is what's there after Cloudflare has ended the object */
 function sharing() {
@@ -42,9 +37,9 @@ function sharing() {
       return sent;
     },
     /** One request to a source for this caller */
-    ask: (source: Source, caller: string): Promise<unknown> => askingFor(caller, () => (at.gate.ask as Ask).call(at.gate, { ...source, host: source }, `https://source.example/${Math.random()}`, EITHER)),
+    ask: (source: { id: string; name: string }, caller: string): Promise<unknown> => askingFor(caller, () => at.gate.ask({ ...source, host: source } as never, `https://source.example/${Math.random()}`, String as never)),
     /** How many this caller gets, and what it's told then */
-    async all(source: Source, caller: string): Promise<[number, string]> {
+    async all(source: { id: string; name: string }, caller: string): Promise<[number, string]> {
       for (let n = 0; ; n++) {
         const no = await at.ask(source, caller).then(() => undefined, (err: Error) => err.message);
         if (no !== undefined) return [n, no];
@@ -95,17 +90,21 @@ describe.each(SHARED)("$name, asked at most $most times an hour", (source) => {
   });
 });
 
-test("one that's asked for the same whatever the question is has only its own limit, and nobody is noted for it", async () => {
-  for (const source of SAME) {
-    const at = sharing();
-    expect(await at.all(source, ONE)).toEqual([source.most, `${source.name} has been asked ${source.most} times in the last hour, the most this server does. It can go on after 09:00.`]);
-    expect(at.written()).toContain(`times asked ${source.id}"`);
-    expect(at.written()).not.toMatch(/ by \d/);
-  }
+test.each((SOURCES as (typeof SHARED)[number][]).filter((source) => !SHARED.includes(source)))("$name, alike for everybody, is asked for the first who needs it, and never more than $most times an hour", async (source) => {
+  const at = sharing();
+  const used = `${source.name} has been asked ${source.most} times in the last hour, the most this server does. It can go on after 09:00.`;
+  expect(await at.all(source, ONE)).toEqual([source.most, used]);
+  at.again();
+  expect(await at.all(source, OTHERS[0]!)).toEqual([0, used]);
+  expect(at.sent).toBe(source.most);
+  // So nothing has to be noted of who made it ask
+  expect(at.written()).not.toMatch(/ by \d/);
+  at.clock.at += HOUR;
+  expect((await at.all(source, OTHERS[0]!))[0]).toBe(source.most);
 });
 
 test("one source that's used up takes nothing from another, and the share comes back bit by bit", async () => {
-  const [first, second] = SHARED as [Limited, Limited];
+  const [first, second] = SHARED as [(typeof SHARED)[number], (typeof SHARED)[number]];
   const at = sharing();
   await at.ask(first, ONE);
   at.clock.at += 30 * MINUTE;
@@ -116,7 +115,7 @@ test("one source that's used up takes nothing from another, and the share comes 
 });
 
 test("a caller is told the first moment at which its share has room, also when that's because of the others", async () => {
-  const [source] = SHARED as [Limited];
+  const [source] = SHARED as [(typeof SHARED)[number]];
   const at = sharing();
   for (const other of OTHERS) while (at.sent < source.most - 2 && (await at.ask(source, other).then(() => true, () => false)));
   at.clock.at += 55 * MINUTE;
@@ -136,6 +135,9 @@ test("a caller is told the first moment at which its share has room, also when t
   expect(last.sent).toBe(source.most);
   expect((await last.all(source, ONE))[1]).toMatch(/It can go on after 09:10\.$/);
   expect((await last.all(source, "a new one"))[1]).toMatch(/It can go on after 09:00\.$/);
+  // Then one has ended, and it's no longer the whole hour that's full, but still this caller's share
+  last.clock.at += 50 * MINUTE;
+  expect(await last.all(source, ONE)).toEqual([0, expect.stringContaining("have used their share")]);
 });
 
 test("the told moment is the first one, whoever has asked when", () => {
@@ -168,7 +170,7 @@ test("each of several limits is counted and shared, or none is", () => {
 });
 
 test("what's older than an hour takes nothing from a share, also when newer times are kept with it", async () => {
-  const [source] = SHARED as [Limited];
+  const [source] = SHARED as [(typeof SHARED)[number]];
   const at = sharing();
   for (const other of OTHERS) while (at.sent < source.most - 1 && (await at.ask(source, other).then(() => true, () => false)));
   at.clock.at += HOUR - 1;
@@ -176,20 +178,10 @@ test("what's older than an hour takes nothing from a share, also when newer time
   expect(at.sent).toBe(source.most);
   at.clock.at += 1;
   expect((await at.all(source, ONE))[0]).toBe(Math.ceil(source.most / 2) - 1);
-
-  // Nor is it told as a full hour, when only this caller has to wait
-  const later = sharing();
-  for (let i = 0; i < 2; i++) await later.ask(source, OTHERS[0]!);
-  later.clock.at += 30 * MINUTE;
-  await later.all(source, ONE);
-  for (const other of OTHERS) await later.all(source, other);
-  expect(later.sent).toBe(source.most);
-  later.clock.at += 30 * MINUTE;
-  expect(await later.all(source, ONE)).toEqual([0, expect.stringContaining("have used their share")]);
 });
 
 test("when somebody asked is deleted within two hours, once anybody asks for something new, as the page says", async () => {
-  const [first, second] = SHARED as [Limited, Limited];
+  const [first, second] = SHARED as [(typeof SHARED)[number], (typeof SHARED)[number]];
   const at = sharing();
   const start = at.clock.at;
   await at.ask(first, ONE);

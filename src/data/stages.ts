@@ -48,7 +48,7 @@ export const kapsakkiReader = (gate: Gate): Reader =>
       }
     },
   );
-export const CIRKO: Source = { id: "cirko", name: "Cirko", credit: "Cirko", most: 12, same: true, cities: ["Helsinki"], marked: "a series for the whole family (CirkOtus)" };
+export const CIRKO: Source = { id: "cirko", name: "Cirko", credit: "Cirko", most: 12, alike: true, cities: ["Helsinki"], marked: "a series for the whole family (CirkOtus)" };
 /** What the page gives of a day */
 interface Mark {
   d: string;
@@ -110,7 +110,7 @@ export const cirkoReader = (gate: Gate): Reader =>
     };
   });
 
-export const HURJARUUTH: Source = { id: "hurjaruuth", name: "Tanssiteatteri Hurjaruuth", credit: "Hurjaruuth", most: 12, same: true, cities: ["Helsinki"], marked: "a dance theatre for children" };
+export const HURJARUUTH: Source = { id: "hurjaruuth", name: "Tanssiteatteri Hurjaruuth", credit: "Hurjaruuth", most: 12, alike: true, cities: ["Helsinki"], marked: "a dance theatre for children" };
 export const hurjaruuthReader = (gate: Gate): Reader =>
   pageReader(gate, HURJARUUTH, "https://hurjaruuth.fi/ohjelmisto/", (body) =>
     readAll(partsAt(body, /<article\b[^>]*\bshow-card\b/), (whole) => {
@@ -129,7 +129,7 @@ export const hurjaruuthReader = (gate: Gate): Reader =>
     }),
   );
 
-export const SVENSKA: Source = { id: "svenskateatern", name: "Svenska Teatern", credit: "Svenska Teatern", most: 12, same: true, cities: ["Helsinki"] };
+export const SVENSKA: Source = { id: "svenskateatern", name: "Svenska Teatern", credit: "Svenska Teatern", most: 12, alike: true, cities: ["Helsinki"] };
 const BARN = /(?<!\p{L})barn(?!lös)|familj|(?<!\d)1?\d[ -]åringar/iu;
 export const svenskaReader = (gate: Gate): Reader =>
   pageReader(gate, SVENSKA, "https://svenskateatern.fi/repertoar/", (body) =>
@@ -143,7 +143,7 @@ export const svenskaReader = (gate: Gate): Reader =>
     }),
   );
 
-export const NETTICKET: Source = { id: "netticket", name: "NetTicket", credit: "NetTicket", most: 12, same: true, cities: ["Vantaa"], marked: "for children (NetTicket)" };
+export const NETTICKET: Source = { id: "netticket", name: "NetTicket", credit: "NetTicket", most: 12, alike: true, cities: ["Vantaa"], marked: "for children (NetTicket)" };
 /** Its list for children is of the whole country and names no town: these are in Vantaa */
 const IN_VANTAA = /^Teatteri Vantaa$/i;
 export const netticketReader = (gate: Gate): Reader =>
