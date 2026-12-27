@@ -4,7 +4,8 @@ import { Kept } from "../../src/kept.ts";
 import { type Env, mine } from "../../src/worker/env.ts";
 import { Keys, same } from "../../src/worker/keys.ts";
 import { LIMITS, Vault } from "../../src/worker/vault.ts";
-import { network, ours } from "../../src/worker/view.ts";
+import { network } from "../../src/worker/address.ts";
+import { ours } from "../../src/worker/view.ts";
 import { memory } from "../support/setup.ts";
 
 const KEYS = new Keys("k".repeat(32));
