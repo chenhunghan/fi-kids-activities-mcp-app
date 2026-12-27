@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.3.0](https://github.com/chenhunghan/fi-kids-activities-mcp-app/compare/fi-kids-activities-mcp-app-v0.2.4...fi-kids-activities-mcp-app-v0.3.0) (2026-12-27)
+
+
+### Features
+
+* **public:** a second server for everybody, without a sign-in ([#12](https://github.com/chenhunghan/fi-kids-activities-mcp-app/issues/12)) ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+
+
+### Bug Fixes
+
+* a cancelled day no longer hides the other days of the same event ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* a cancelled event is known by more ways of writing it, and a show called "Peruttu joulu" isn't one ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* a cancelled event isn't shown as on when another source still lists it, or when only its name says so ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* a month in all towns takes an eighth of the computing time ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* a place's own opening hours come with a warning on public holidays and the day before ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* a service that fails is left alone for 2 to 10 minutes, by how often it may be asked ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* a slow service no longer holds a question up for minutes ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* a source that fails in part keeps what works, and is asked again when it says ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* an answer that comes too late for its question is there for the next one ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* days more than two years ahead aren't asked for ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* every event that's listed can be opened, also one more than 400 days ahead ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* one failing question or a made-up event no longer closes a whole service ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* say to the end why something is missing, and when to ask again ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* the part that sends requests is let go when an answer ends, and no warning is logged ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+* the storage doesn't show what was typed as an event's id ([c82eb7e](https://github.com/chenhunghan/fi-kids-activities-mcp-app/commit/c82eb7ef65567a35235a9f92ab43215d8168702e))
+
 ## [0.2.4](https://github.com/chenhunghan/fi-kids-activities-mcp-app/compare/fi-kids-activities-mcp-app-v0.2.3...fi-kids-activities-mcp-app-v0.2.4) (2026-12-26)
 
 
