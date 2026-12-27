@@ -16,7 +16,7 @@ All five only read, and there won't be more: each one costs an assistant attenti
 
 | Tool | Inputs |
 | --- | --- |
-| `kids_find` | `when`: today, tomorrow, weekend (default), next_week; or `from` and `to`, at most 31 days · `area`: Helsinki, Espoo, Vantaa, or a district of Helsinki; without it all three · `age`: 0–17 · `free_only` · `words` · `page` |
+| `kids_find` | `when`: today, tomorrow, weekend (default), next_week; or `from` and `to`, at most 31 days, within two years · `area`: Helsinki, Espoo, Vantaa, or a district of Helsinki; without it all three · `age`: 0–17 · `free_only` · `words` · `page` |
 | `kids_event` | `id`, as `kids_find` gives it |
 | `kids_venue_news` | `venue`: HAM, Amos Rex, Heureka, Korkeasaari, Ateneum, Kiasma; without it all · `days`: posts of the last so many days, 30 by default |
 | `kids_hobbies` | `area`: Helsinki, Espoo, or a district of Helsinki · `age` · `words` · `free_only` · `starts_from`: only what begins on that day or later · `page` |
@@ -39,7 +39,7 @@ All five only read, and there won't be more: each one costs an assistant attenti
 - For children: by keyword (`espoo:a1` in Espoo, a set of ten in Helsinki). Otherwise by words in the name or short text, marked with `*`.
 - `age`: out go events whose ages don't fit. Those without ages stay. 0–0, 0–99 and a highest age of 0 count as not given.
 - `free_only`: only what the data calls free. A price of "0 €" for children alone isn't that, and the answer says so.
-- Left out and counted: cancelled events, and Espoo's hobby courses.
+- Left out and counted: cancelled events, and Espoo's hobby courses. One that a source calls cancelled is left out of the others too, when it's surely the same: name, place, and all of its days, and no other time or ages.
 - HAM's and Amos Rex's events have their dates as data, so those that match by words also come in `kids_find`. Posts of the other venues never do: the server doesn't read dates out of a text.
 - Museot.fi's page for families is a source too, with days and without times. It has Taidehalli's workshops, so Taidehalli's own pages aren't read.
 - The museums' sources don't say in which district they are. When one is given they aren't asked, and the answer says so.
@@ -58,13 +58,13 @@ All five only read, and there won't be more: each one costs an assistant attenti
 ### `kids_places`
 
 - What's sent is the fixed point of the district and the kinds of places, then the places' ids and the day. Never what the person wrote.
-- Hours: those of the opening hours service; without them the place's own text, in quotes, and of a text with holidays or seasons only what's about the day. Lines after a season's heading go with it. When the text has dates that aren't understood as one day or one span, more of it is shown, "not clear for this day". Else "hours not given".
+- Hours: those of the opening hours service; without them the place's own text, in quotes, and of a text with holidays or seasons only what's about the day. Lines after a season's heading go with it. When the text has dates that aren't understood as one day or one span, more of it is shown, "not clear for this day". Else "hours not given". On a public holiday, or the day before one, a sentence says that a place's own text can be about usual days.
 - A rink's state only when it was written down in the last three days, with its day.
 - Paddling pools only from June to August.
 
 ### When a city fails
 
-Helsinki has copies of Espoo's events. When Espoo itself fails they stand in, and the answer says that they have no ages and that some may be missing. For the copies Helsinki has 15 seconds.
+Helsinki has copies of Espoo's events. When Espoo itself fails they stand in, and the answer says that they have no ages and that some may be missing. Espoo has 25 seconds to answer, so that there's time left for them.
 
 An event that's free in the data while its text or another price names an amount is "free, but its text names a price".
 
@@ -131,9 +131,9 @@ Data: City of Espoo, CC BY 4.0, read 10:21. Check the link before you go.
 | Texts from a source | in quotes; a price 60 characters in the list, a description 1,500 |
 | Pages read | 4 of 100 events for each search in a city; if there are more, the answer says that it isn't all |
 | | 8 pages of 100 for Helsinki's courses; 2 of 50 for Sampo and Raatikko, 4 of 10 for the church in Vantaa |
-| Waiting | 40 seconds for a city (Espoo once took 36), 45 for all pages of the courses, 10 for any other. A source that didn't answer is named |
-| At once | 6 requests, as many as Cloudflare lets wait at the same time |
-| Requests | 60 an hour to each city, the Service Map and the opening hours; 24 to Sampo and Raatikko, 30 to the church in Vantaa, 12 to every other |
+| Waiting | 25 seconds for a page of a city, 20 for one event there, 10 for anything else. A question that has taken 35 seconds, also waiting for its turn, asks for nothing more, and after 45 it's answered with what there is. What was on its way then is kept for the next one. A source that didn't answer, or couldn't be asked in time, is named |
+| At once | 6 requests for one question, as many as Cloudflare lets wait at the same time |
+| Requests | 60 an hour to each city, the Service Map and the opening hours; 24 to HAM, Amos Rex, Sampo and Raatikko, 30 to the church in Vantaa, 12 to every other. The public server has the same for everybody together: [what a busy hour asks](sources.md#what-a-busy-hour-asks) |
 
 Cities are asked at the same time, one city's pages one after another. Nothing is asked again by itself.
 
@@ -145,6 +145,8 @@ Cities are asked at the same time, one city's pages one after another. Nothing i
 | All other places' events and news, Museot.fi | 6 hours |
 | Helsinki's courses | 12 hours |
 | Places near a district, and their hours | 1 hour |
-| A failure | 2 minutes |
+| A failure, and an answer that lacks something because of one | 10 minutes, so that asking for all its pages again each time fits into the hour's requests. After an error or an answer that isn't understood it's about what was asked, and about the whole service, for 2 to 10 minutes, when a second question fails soon after, or when nothing came back: 2 for the cities, 4 to 5 for places with several pages, 10 for the others. One event by its id never closes a service with an error: anybody can make up an id |
 
 Kept in the server's storage: memory is nearly always empty when one person uses it. No question, age or area is kept, and none of them is sent to a source: only the days are, and for `kids_places` the district's point. There's no schedule: the server asks when an assistant does.
+
+An answer says when its data was read. The public server says how old it can be at most instead (`atMost` in `src/public/own.ts`), because a time would tell that somebody else had asked for the same.

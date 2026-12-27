@@ -57,6 +57,28 @@ Data: City of Espoo, CC BY 4.0, read 10:21. Check the link before you go.`);
     expect(text).toContain("Data: HAM's own site, read 10:21.");
   });
 
+  test("what somebody typed as an id is never in the storage, and only what can be one is asked for", async () => {
+    const at = await program(FRIDAY);
+    const names = () => at.database.all("SELECT name, value FROM kept").map((row) => `${row["name"]} ${row["value"]}`).join("\n");
+    // The kinds that were seen in December 2026
+    for (const id of ["helsinki:agptw7lcha", "jiiri:41afdd0e-2fec-4037-9062-39283bfc7867", "hkm:wp-1385", "hko:2-4522", "espoo_le:agpkxmmstm", "helsinki:matti-7v-kallio", "sampo:77"]) {
+      const asked = at.hosts.heard.length;
+      await expect(at.answers.event({ id }), id).rejects.toThrow("There's no event");
+      expect(at.hosts.heard, id).toHaveLength(asked + 1);
+      // Kept all the same, so that it isn't asked for twice
+      await expect(at.answers.event({ id }), id).rejects.toThrow("There's no event");
+      expect(at.hosts.heard, id).toHaveLength(asked + 1);
+    }
+    at.hosts.instead = () => ({ status: 500 });
+    await expect(at.answers.event({ id: "helsinki:matti-8v" })).rejects.toThrow("answered with an error");
+    expect(names()).toMatch(/^away event \w{20} /m);
+    expect(names()).not.toMatch(/matti|kallio|agptw|sampo:77/i);
+
+    const asked = at.hosts.heard.length;
+    for (const id of ["helsinki:7-vuotias-Matti-Kallio", "helsinki:matti_7v", "helsinki:-7v", "helsinki:7v-", "Matti:7", `helsinki:${"a".repeat(80)}`]) await expect(at.answers.event({ id }), id).rejects.toThrow("isn't an event's id");
+    expect(at.hosts.heard).toHaveLength(asked);
+  });
+
   test("an id that isn't there, or isn't one, never becomes another address", async () => {
     const at = await program(FRIDAY);
     await expect(at.answers.event({ id: "helsinki:gone" })).rejects.toThrow("There's no event helsinki:gone any more");
@@ -116,7 +138,7 @@ describe("venues' news", () => {
     broken.hosts.instead = (h) => (h.path.includes("&page=2") ? "hang up" : undefined);
     expect(await broken.answers.find({ area: "Helsinki", words: "paja" })).toMatch(/NOT ALL: .*Only the newest 100 of HAM's events were read/);
     broken.hosts.instead = () => undefined;
-    broken.clock.at += 121_000;
+    broken.clock.at += 601_000;
     expect((await broken.venues.news("HAM")).posts).toHaveLength(123);
   });
 

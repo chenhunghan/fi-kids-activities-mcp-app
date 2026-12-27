@@ -1,17 +1,11 @@
 /** What assistants meet: OAuth, the tools, and the same answers as from a person's own computer. */
-import type { Client } from "@modelcontextprotocol/client";
 import { describe, expect, test } from "vitest";
 import type { FakeHosts } from "../emulator/hosts.ts";
 import { ESPOO } from "../emulator/hosts.ts";
 import { call, computer } from "../support/computer.ts";
+import { answerOf, QUESTIONS, SATURDAY, SUNDAY, WEEKEND } from "../support/questions.ts";
 import { field, PIN, server } from "../support/server.ts";
 import { onDisk } from "../support/setup.ts";
-import { addDays, dateOf, weekday } from "../../src/when.ts";
-
-/** The whole weekend that the samples are around, whatever day it is */
-const TODAY = dateOf(Date.now());
-const SATURDAY = addDays(TODAY, 5 - weekday(TODAY) + (weekday(TODAY) > 4 ? 7 : 0));
-const SUNDAY = addDays(SATURDAY, 1);
 
 const mcp = (origin: string, headers: Record<string, string> = {}) =>
   fetch(`${origin}/mcp`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...headers }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }) });
@@ -89,42 +83,6 @@ describe("connecting", () => {
   });
 });
 
-const WEEKEND = { from: SATURDAY, to: SUNDAY };
-/** Every tool with what matters about its arguments. Some find nothing, and some aren't right. */
-const QUESTIONS: [name: string, args: Record<string, unknown>][] = [
-  ["find", {}],
-  ["find", WEEKEND],
-  ["find", { ...WEEKEND, area: "Kallio", age: 4 }],
-  ["find", { ...WEEKEND, free_only: true, words: "kirjasto", page: 1 }],
-  ["find", { when: "", from: SATURDAY, to: null, area: "", age: "", free_only: null, words: "", page: null }],
-  ["find", { ...WEEKEND, area: "Tampere" }],
-  ["find", { ...WEEKEND, words: "lohikäärme" }],
-  ["find", { when: "someday" }],
-  ["find", { age: 18 }],
-  ["event", { id: "espooevents:workshop" }],
-  ["event", { id: "ham:501" }],
-  ["event", { id: "museot:701" }],
-  ["event", { id: "helsinki:gone" }],
-  ["event", { id: "../user" }],
-  ["venue_news", {}],
-  ["venue_news", { venue: "Kiasma", days: 1 }],
-  ["venue_news", { venue: "Louvre" }],
-  ["hobbies", {}],
-  ["hobbies", { area: "Kallio", age: 8, words: "sirkus", free_only: false, starts_from: SATURDAY }],
-  ["hobbies", { area: "", age: "", words: "", free_only: null, starts_from: "", page: null }],
-  ["hobbies", { area: "Vantaa" }],
-  ["places", { area: "Kallio" }],
-  ["places", { area: "Tapiola, Espoo", kind: "library", day: SATURDAY }],
-  ["places", { area: "Kallio", kind: "", day: "" }],
-  ["places", { area: "Keksitynkatu 1" }],
-  ["places", {}],
-];
-const answerOf = async (client: Client, name: string, args: Record<string, unknown>) => {
-  const { content, isError } = (await client.callTool({ name: `kids_${name}`, arguments: args })) as { content: { text: string }[]; isError?: boolean };
-  // This moment isn't the same for both on a slow computer
-  return { name, args, isError: isError === true, text: content.map((c) => c.text.replace(/\b([Rr]ead|after) \d\d:\d\d/g, "$1")) };
-};
-
 describe("the same as on a person's own computer", () => {
   test("all tools, with the same answers and the same requests", async () => {
     const [here, there] = [await computer(), await server()];
@@ -180,6 +138,19 @@ describe("the same as on a person's own computer", () => {
     const answers = await Promise.all([one, two, one, two].map((c, i) => call(c, "find", { ...WEEKEND, area: "Espoo", age: i })));
     for (const a of answers) expect(a).toContain("Vesirata");
     expect(at.hosts.asked.sort()).toEqual(["espoo", "museot"]);
+  });
+
+  test("a tool waits for six answers at once, and no more", async () => {
+    const at = await server();
+    let [now, most] = [0, 0];
+    at.hosts.instead = async () => {
+      most = Math.max(most, ++now);
+      await new Promise((r) => setTimeout(r, 200));
+      now--;
+      return undefined;
+    };
+    expect(await call(await at.assistant(), "find", WEEKEND)).not.toContain("NOT ALL");
+    expect(most).toBe(6);
   });
 
   test("events and a refusal are still there when Cloudflare has ended the server", async () => {

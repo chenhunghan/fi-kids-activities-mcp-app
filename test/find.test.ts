@@ -1,5 +1,9 @@
 /** kids_find: what comes in, what's left out, in which order, and what it says when something is missing. */
 import { describe, expect, test } from "vitest";
+import { Answers } from "../src/answers.ts";
+import type { Event } from "../src/data/events.ts";
+import type { Reader } from "../src/data/reader.ts";
+import type { Sources } from "../src/data/readers.ts";
 import { addDays } from "../src/when.ts";
 import { ESPOO, HELSINKI } from "./emulator/hosts.ts";
 import type { Show } from "./emulator/places.ts";
@@ -158,7 +162,7 @@ describe("what was asked for", () => {
 });
 
 describe("an answer that isn't whole says so", () => {
-  test("a city that fails is named, with the other one's events, and isn't asked again for two minutes", async () => {
+  test("a city that fails is named, with the other one's events, and isn't asked again for ten minutes", async () => {
     const at = await program(FRIDAY);
     at.hosts.instead = (h) => (h.host === ESPOO ? "hang up" : undefined);
     const text = await at.answers.find({});
@@ -168,7 +172,7 @@ describe("an answer that isn't whole says so", () => {
     const before = at.hosts.heard.length;
     await at.answers.find({});
     expect(at.hosts.heard.length).toBe(before);
-    at.clock.at += 121_000;
+    at.clock.at += 601_000;
     expect(await at.answers.find({})).not.toContain("NOT ALL");
   });
 
@@ -239,7 +243,7 @@ describe("an answer that isn't whole says so", () => {
     expect(await broken.answers.find({ from: "2027-01-01", to: "2027-01-31", area: "Espoo" })).toContain("NOT ALL: Only 100 of 250 events were read: Espoo's event service answered with an error (502).");
     // Half an answer isn't kept for an hour
     broken.hosts.instead = () => undefined;
-    broken.clock.at += 121_000;
+    broken.clock.at += 601_000;
     expect(await broken.answers.find({ from: "2027-01-01", to: "2027-01-31", area: "Espoo" })).not.toContain("NOT ALL");
   });
 
@@ -249,7 +253,7 @@ describe("an answer that isn't whole says so", () => {
     for (const area of ["Espoo", ""]) {
       const text = await at.answers.find({ area });
       expect(line(text, "koristeita")).toContain("espoo_le:copy");
-      expect(text.split("\n")[1]).toBe("NOT ALL: Espoo's event service answered with an error (500). It's asked again after 10:23. Helsinki's copies of Espoo's events are here instead: they have no ages, and some may be missing.");
+      expect(text.split("\n")[1]).toBe("NOT ALL: Espoo's event service answered with an error (500). It's asked again after 10:31. Helsinki's copies of Espoo's events are here instead: they have no ages, and some may be missing.");
       expect(text).toMatch(/Data: City of Helsinki, CC BY 4\.0; /);
       expect(text).not.toContain("City of Espoo, CC BY");
     }
@@ -421,6 +425,87 @@ describe("one event or two", () => {
   });
 });
 
+describe("a cancelled event", () => {
+  type Made = Partial<Parameters<typeof eventIn>[1]>;
+  const paja = (name: string, more: Made = {}, place = "KEKSI Espoon kaupunginmuseo") => eventIn("espoo", { name, day: SATURDAY, from: "12:00", to: "13:00", ...more, more: where(place, "Espoo") });
+  /** The same workshop in Helsinki's data, which some enter there too */
+  const there = (name: string, more: Made = {}, place = "KEKSI Espoon kaupunginmuseo", town = "Espoo") => eventIn("helsinki", { name, day: SATURDAY, from: "12:00", to: "13:00", ...more, more: where(place, town) });
+  /** Its lines and how many are counted as cancelled, with the cities' entries and Museot.fi's */
+  const listed = async (city: ReturnType<typeof eventIn>[], museums: { name: string; days?: string; museum?: string }[], ask: object = {}) => {
+    const at = await program(FRIDAY);
+    at.hosts.cities.espoo = [paja("Vesileikit"), ...city.filter((e) => e.data_source !== "helsinki")];
+    at.hosts.cities.helsinki.push(...city.filter((e) => e.data_source === "helsinki"));
+    at.hosts.museums.push(...museums.map((m, i) => ({ id: 801 + i, museum: "Espoon kaupunginmuseo, KEKSI", text: "x", days: "26.12.2026", ...m })));
+    const text = await at.answers.find(ask);
+    return [lines(text).filter((l) => /lumipaja/i.test(l)).map((l) => l.split(" · ").at(-1)), Number(/(\d+) cancelled/.exec(text)?.[1] ?? 0)];
+  };
+
+  test("is left out and counted once, also where another source still has it", async () => {
+    for (const off of [paja("PERUTTU: Lumipaja"), paja("Peruttu - Lumipaja!", { status: "EventCancelled" }), paja("Lumipaja", { status: "EventCancelled" }), paja("Lumipaja", { status: "EventPostponed" })]) {
+      expect(await listed([off], [{ name: "Lumipaja" }])).toEqual([[], 1]);
+    }
+    expect(await listed([paja("PERUTTU: Lumipaja"), there("Lumipaja", { ages: [3, 6] })], [])).toEqual([[], 1]);
+    // The other way round, and in both
+    expect(await listed([paja("Lumipaja")], [{ name: "PERUTTU: Lumipaja" }])).toEqual([[], 1]);
+    expect(await listed([paja("PERUTTU: Lumipaja")], [{ name: "PERUTTU Lumipaja" }])).toEqual([[], 1]);
+    // The whole time of an exhibition
+    expect(await listed([paja("PERUTTU: Lumipaja", { lastDay: "2027-01-10" })], [{ name: "Lumipaja", days: "26.12.2026 - 3.1.2027" }])).toEqual([[], 1]);
+  });
+
+  test.each<[string, ReturnType<typeof eventIn>[], { name: string; days?: string; museum?: string }[], string[]]>([
+    ["the other days of one that's open for longer", [paja("PERUTTU: Lumipaja")], [{ name: "Lumipaja", days: "26.12.2026 - 27.12.2026" }], ["museot:801"]],
+    ["the same, of one that's cancelled without saying so in its name", [paja("Lumipaja", { status: "EventCancelled" })], [{ name: "Lumipaja", days: "26.12.2026 - 27.12.2026" }], ["museot:801"]],
+    ["another day", [paja("PERUTTU: Lumipaja", { day: "2026-12-25" })], [{ name: "Lumipaja" }], ["museot:801"]],
+    ["one at another museum", [paja("PERUTTU: Lumipaja")], [{ name: "Lumipaja", museum: "Suomen kello- ja korumuseo Kruunu" }], ["museot:801"]],
+    // Its name has the place of one of them, which says nothing about the other one
+    ["one at another museum, which is named after the first one's", [paja("PERUTTU: Keksin lumipaja")], [{ name: "Keksin lumipaja", museum: "Suomen kello- ja korumuseo Kruunu" }], ["museot:801"]],
+    ["the next day, of which only one source knows", [paja("PERUTTU: Lumipaja"), there("Lumipaja")], [{ name: "Lumipaja", days: "26.12.2026 - 27.12.2026" }], ["museot:801"]],
+    ["one that says no place", [paja("PERUTTU: Lumipaja", {}, "")], [{ name: "Lumipaja" }], ["museot:801"]],
+    ["one that's called something else", [paja("PERUTTU: Lumipaja")], [{ name: "Iso lumipaja" }, { name: "Lumipaja vauvoille" }], ["museot:801", "museot:802"]],
+    ["the same one at another time", [paja("PERUTTU: Lumipaja"), paja("Lumipaja", { id: "espooevents:later", from: "14:00", to: "15:00" })], [{ name: "Lumipaja" }], ["espooevents:later"]],
+    ["the same one at another time, in another source", [paja("PERUTTU: Lumipaja"), there("Lumipaja", { id: "helsinki:later", from: "14:00", to: "15:00" })], [], ["helsinki:later"]],
+    ["the days before, of one that's open for longer", [paja("PERUTTU: Lumipaja", { day: SUNDAY, lastDay: "2027-01-10" })], [{ name: "Lumipaja", days: "26.12.2026 - 3.1.2027" }], ["museot:801"]],
+    ["the same one for other ages, in another source", [paja("PERUTTU: Lumipaja", { ages: [3, 6] }), there("Lumipaja", { id: "helsinki:big", ages: [7, 12] })], [], ["helsinki:big"]],
+    ["one at a place of the same name in another town", [paja("PERUTTU: Lumipaja", {}, "KEKSI"), there("Lumipaja", { id: "helsinki:there" }, "KEKSI", "Helsinki")], [], ["helsinki:there"]],
+    ["the same one for other ages", [paja("PERUTTU: Lumipaja", { ages: [3, 6] }), paja("Lumipaja", { id: "espooevents:big", ages: [7, 12] })], [], ["espooevents:big"]],
+    ["one that the same city has again", [paja("PERUTTU: Lumipaja"), paja("Lumipaja", { id: "espooevents:again" })], [{ name: "Lumipaja" }], ["espooevents:again"]],
+  ])("takes nothing else with it: %s", async (_, city, museums, stay) => {
+    expect(await listed(city, museums, { from: "2026-12-25", to: SUNDAY })).toEqual([stay, 1]);
+  });
+
+  test.each([
+    ["PERUTTU/CANCELLED: Lumipaja"], ["Peruttu / Inställt Lumipaja"], ["PERUTTU Lumipaja"], ["Peruttu! Lumipaja"], ["(Peruttu) Lumipaja"], ["[Peruttu] Lumipaja"], ["Peruttu – Lumipaja"],
+    ["Lumipaja PERUTTU"], ["Lumipaja 26.12. PERUTTU"], ["Lumipaja (peruttu)"], ["Lumipaja - peruttu"], ["Lumipaja: Peruttu"], ["Lumipaja / cancelled"], ["Lumipaja PERUTTU/CANCELLED!"],
+    ["Peruttu: Lumipaja (cancelled)"], ["PERUTTU Lumipaja PERUTTU"], ["Lumipaja (peruttu) (cancelled)"],
+  ])("can be called %s", async (name) => {
+    expect(await listed([paja(name)], [{ name: "Lumipaja" }])).toEqual([[], 1]);
+  });
+  test.each(["Peruttu lumipaja", "Lumipaja ja peruttu joulu", "Lumipaja, joka oli peruttu", "Perutturetki: Lumipaja", "Lumipaja: Peruttu joulu", "Lumipaja EIPERUTTU"])("isn't one that's really called %s", async (name) => {
+    expect(await listed([paja(name, { id: "espooevents:real" })], [])).toEqual([["espooevents:real"], 0]);
+  });
+
+  test("one of two dates with the same page: the other one is on, and kids_event says which isn't", async () => {
+    const at = await program(FRIDAY);
+    at.hosts.places.cirko.push(...([["PERUTTU: Sirkuspaja", SATURDAY], ["Sirkuspaja", SUNDAY]] as const).map(([name, day]) => ({ name, day, from: "14:00", slug: "sirkuspaja" })));
+    const found = line(await at.answers.find({}), "Sirkuspaja");
+    const text = await at.answers.event({ id: found.split(" · ").at(-1)! });
+    expect(text).toMatch(/^Sirkuspaja\nWhen: Saturday 26 December 2026, 14:00 \(cancelled\); Sunday 27 December 2026, 14:00\n/);
+  });
+
+  test("is one on a place's own page and on a museum's too, and kids_event says so", async () => {
+    const at = await program(FRIDAY);
+    at.hosts.places.church.push({ name: "PERUTTU Perhekerho", day: SATURDAY, from: "10:00", slug: "perhekerho/7" }, { name: "Perunapaja", day: SATURDAY, from: "10:00" });
+    at.hosts.posts.ham.push({ id: 511, at: "2026-12-20T10:00:00", slug: "x", title: "PERUTTU: Lasten savipaja", text: "Lapsille.", dates: [{ day: SATURDAY, from: "10:00" }] });
+    at.hosts.museums.push({ id: 811, name: "Peruttu: Lasten yö", museum: "Suomen Ilmailumuseo", text: "x", days: "26.12.2026" });
+    const text = await at.answers.find({});
+    expect(text).not.toMatch(/PERUTTU/i);
+    expect(line(text, "Perunapaja")).not.toBe("");
+    expect(text).toContain("Left out: 1 hobby course, 4 cancelled.");
+    const church = (await at.readers.find((r) => r.prefixes[0] === "vantaasrk")!.find({ from: SATURDAY, to: SUNDAY })).events.find((e) => e.out === "off")!;
+    for (const id of [church.id, "ham:511", "museot:811"]) expect(await at.answers.event({ id })).toMatch(/^CANCELLED or postponed\.\nPERUTTU/i);
+  });
+});
+
 describe("times as the source gives them", () => {
   test("what began before these days says since when", async () => {
     const at = await program(FRIDAY);
@@ -460,6 +545,23 @@ test("with an area, events that don't say where they are are counted", async () 
   expect(line(await at.answers.find({}), "Paikaton")).toContain("place not given");
   for (const area of ["Helsinki", "Vantaa", "Kallio"]) expect(await at.answers.find({ area }), area).toMatch(/Left out: .*\b1 whose place isn't given/);
   expect(await at.answers.find({})).not.toContain("whose place");
+});
+
+test("a month with thousands of events costs little computing: a name is made comparable once, not for each pair", async () => {
+  let looked = 0;
+  const events = (from: number): Event[] =>
+    Array.from({ length: 300 }, (_, i) => ({
+      id: `made:${from + i}`,
+      get name() {
+        looked++;
+        return { fi: `Paja ${from + i}` };
+      },
+      short: {}, place: "Talo", placeId: "", city: "Helsinki", areas: ["helsinki"], day: SATURDAY, series: false, free: true, prices: [], paid: false, why: "keyword",
+    }));
+  const readers = [0, 300].map((from): Reader => ({ prefixes: ["made"], cities: ["Helsinki"], districts: false, hours: 6, credit: "Made", find: async () => ({ at: 0, events: events(from), missing: [], broken: false }), one: async () => undefined }));
+  const answers = new Answers({ readers } as unknown as Sources, () => Date.parse(FRIDAY));
+  expect(await answers.find({})).toContain("Found 600 on these days");
+  expect(looked).toBeLessThan(600 * 30);
 });
 
 test("the most that one question can ask of all services stays under the 50 that Cloudflare's free plan allows", async () => {

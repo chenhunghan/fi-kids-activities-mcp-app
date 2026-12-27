@@ -6,7 +6,7 @@
 import { Tell } from "../tell.ts";
 import { cut, plain, quote } from "../text.ts";
 import { type Day, isDay, withYear } from "../when.ts";
-import { type Event, isAbout, sayTimes } from "./events.ts";
+import { type Event, isAbout, sayTimes, saysOff } from "./events.ts";
 import { AWAY, type Gate, HOUR, type Service } from "./gate.ts";
 import { overOf } from "./page.ts";
 import type { Reader } from "./reader.ts";
@@ -22,7 +22,7 @@ interface Venue extends Service {
   /** Its feed, or its list of events */
   path: string;
 }
-const venue = (name: VenueName, kind: Kind, site: string, path: string): Venue => ({ id: name.toLowerCase().replace(" ", ""), name, most: 12, kind, site, path });
+const venue = (name: VenueName, kind: Kind, site: string, path: string): Venue => ({ id: name.toLowerCase().replace(" ", ""), name, most: kind === "events" ? 24 : 12, alike: true, kind, site, path });
 export const SERVICES: Record<VenueName, Venue> = {
   HAM: venue("HAM", "events", "https://www.hamhelsinki.fi", "/wp-json/wp/v2/events?per_page=100&lang=fi&_fields=id,link,title,excerpt,acf,lang,modified"),
   "Amos Rex": venue("Amos Rex", "events", "https://amosrex.fi", "/wp-json/wp/v2/events?per_page=50&lang=fi&_fields=id,link,title,content,acf,lang,modified"),
@@ -157,6 +157,7 @@ export function venueReader(venues: Venues, name: (typeof WITH_DATES)[number]): 
     districts: false,
     credit: `${name}'s own site`,
     own: name,
+    hours: 6,
     async find() {
       const { at, posts, missing, broken } = await venues.news(name);
       const events = posts.flatMap((post) =>
@@ -178,6 +179,7 @@ export function venueReader(venues: Venues, name: (typeof WITH_DATES)[number]): 
             paid: false,
             why: "words",
             link: post.link,
+            ...(saysOff({ fi: post.title }) && { out: "off" as const }),
           }),
         ),
       );
@@ -188,7 +190,7 @@ export function venueReader(venues: Venues, name: (typeof WITH_DATES)[number]): 
       const post = posts.find((p) => p.id === wanted);
       if (!post) return undefined;
       const when = (post.dates ?? []).map((d) => (d.times ? `${withYear(d.day)}, ${quote(d.times, 60)}` : sayTimes(d)));
-      return { at, details: { name: { fi: post.title }, off: false, when, series: false, where: `${name}, Helsinki`, prices: [], free: false, paid: false, about: post.text, link: post.link } };
+      return { at, details: { name: { fi: post.title }, off: saysOff({ fi: post.title }), when, series: false, where: `${name}, Helsinki`, prices: [], free: false, paid: false, about: post.text, link: post.link } };
     },
   };
 }

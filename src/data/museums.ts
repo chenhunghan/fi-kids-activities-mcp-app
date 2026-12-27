@@ -8,7 +8,7 @@ import { type Day, isDay } from "../when.ts";
 
 type Read = { events: Event[]; odd: number; rows: number };
 
-const MERKKI: Source = { id: "merkki", name: "The media museum Merkki", credit: "Merkki", most: 12, cities: ["Helsinki"] };
+export const MERKKI: Source = { id: "merkki", name: "The media museum Merkki", credit: "Merkki", most: 12, alike: true, cities: ["Helsinki"] };
 export const merkkiReader = (gate: Gate): Reader =>
   pageReader(gate, MERKKI, "https://merkkiin.fi/tapahtumat/", (body): Read => {
     const all: Read = { events: [], odd: 0, rows: 0 };
@@ -25,7 +25,7 @@ export const merkkiReader = (gate: Gate): Reader =>
     return all;
   });
 
-const ILMAILU: Source = { id: "ilmailumuseo", name: "The Aviation Museum", credit: "Aviation Museum", most: 12, cities: ["Vantaa"] };
+export const ILMAILU: Source = { id: "ilmailumuseo", name: "The Aviation Museum", credit: "Aviation Museum", most: 12, alike: true, cities: ["Vantaa"] };
 const ILMAILU_PAGE = "https://ilmailumuseo.fi/tulevat-tapahtumat/";
 /** "2027-1-6T17-17-00-00": only the day in it is right */
 const loose = (text: string): Day | undefined => {
@@ -47,7 +47,7 @@ export const ilmailuReader = (gate: Gate): Reader =>
     return all;
   });
 
-const TEATTERI: Source = { id: "teatterimuseo", name: "The Theatre Museum", credit: "Theatre Museum", most: 12, cities: ["Helsinki"] };
+export const TEATTERI: Source = { id: "teatterimuseo", name: "The Theatre Museum", credit: "Theatre Museum", most: 12, alike: true, cities: ["Helsinki"] };
 export const teatterimuseoReader = (gate: Gate): Reader =>
   pageReader(gate, TEATTERI, "https://teatterimuseo.fi/ajankohtaista/tapahtumat/", (body): Read => {
     const all: Read = { events: [], odd: 0, rows: 0 };

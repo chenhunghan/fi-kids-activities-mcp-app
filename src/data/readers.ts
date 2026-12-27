@@ -1,17 +1,20 @@
-/** All sources of events. Of an event that two of them have, the one that's first here is shown. */
+/** All sources. Of an event that two of them have, the one whose reader is first here is shown. */
 import { calendarReader, THEATRES } from "./calendars.ts";
-import { City } from "./cities.ts";
+import { City, SERVICES as CITIES } from "./cities.ts";
 import { type Courses, coursesFrom } from "./courses.ts";
-import type { Gate } from "./gate.ts";
-import { heurekaReader } from "./heureka.ts";
-import { ilmailuReader, merkkiReader, teatterimuseoReader } from "./museums.ts";
-import { museotReader } from "./museot.ts";
-import { parishReader } from "./parish.ts";
+import type { Gate, Service } from "./gate.ts";
+import { HEUREKA, heurekaReader } from "./heureka.ts";
+import { ILMAILU, ilmailuReader, MERKKI, merkkiReader, TEATTERI, teatterimuseoReader } from "./museums.ts";
+import { MUSEOT, museotReader } from "./museot.ts";
+import { PARISH, parishReader } from "./parish.ts";
 import type { Reader } from "./reader.ts";
 import type { Day } from "../when.ts";
-import { Nearby } from "./nearby.ts";
-import { cirkoReader, hurjaruuthReader, kapsakkiReader, netticketReader, svenskaReader } from "./stages.ts";
-import { venueReader, Venues, WITH_DATES } from "./venues.ts";
+import { HAUKI, MAP, Nearby } from "./nearby.ts";
+import { CIRKO, cirkoReader, HURJARUUTH, hurjaruuthReader, KAPSAKKI, kapsakkiReader, NETTICKET, netticketReader, SVENSKA, svenskaReader } from "./stages.ts";
+import { SERVICES as VENUES, venueReader, Venues, WITH_DATES } from "./venues.ts";
+
+/** Everything that's ever asked. On a computer, a reset waits for all of them */
+export const SERVICES: Service[] = [CITIES.helsinki, CITIES.espoo, ...Object.values(VENUES), ...THEATRES, HEUREKA, MERKKI, ILMAILU, TEATTERI, KAPSAKKI, CIRKO, HURJARUUTH, SVENSKA, NETTICKET, PARISH, MUSEOT, MAP, HAUKI];
 
 export interface Sources {
   readers: Reader[];

@@ -1,15 +1,15 @@
 /** What each tool finds, and how it's said. */
 import { type Area, areaAsked } from "./areas.ts";
-import { type Event, fits, original, UNPRICED } from "./data/events.ts";
+import { type Event, fits, original, UNPRICED, withoutOff } from "./data/events.ts";
 import type { Found, Reader } from "./data/reader.ts";
 import { readerOf, type Sources } from "./data/readers.ts";
-import { CHARACTERS, count, isIn, LINES, type Maybe, NAME, sayAges, sayPrice, unplaced, whyOf } from "./say.ts";
+import { CHARACTERS, count, isIn, LINES, type Maybe, NAME, readAt, REASON, sayAges, type SayRead, sayPrice, unplaced, whyOf } from "./say.ts";
 import { MOST_TEXT, type News, type Post, type VenueName, VENUES, type When } from "./data/venues.ts";
 import { type AskedHobbies, hobbies } from "./hobbies.ts";
 import { type AskedPlaces, places } from "./places.ts";
 import { Tell } from "./tell.ts";
 import { cut, quote } from "./text.ts";
-import { addDays, type AskedDays, clock, dateOf, type Day, type Days, daysAsked, daysBetween, sayDay, sayLongDay, saySpan } from "./when.ts";
+import { addDays, type AskedDays, dateOf, type Day, type Days, daysAsked, daysBetween, sayDay, sayLongDay, saySpan } from "./when.ts";
 
 export interface Asked extends AskedDays {
   area?: Maybe<string>;
@@ -28,12 +28,19 @@ const DESCRIPTION = 1500;
 /** Of a source without an open licence, in a list */
 const FIRST_WORDS = 120;
 
-/** For comparing names: without its signs, and without a date at its end */
-const plainName = (e: Event): string =>
-  (original(e.name) ?? "")
+/** Every event of one source is compared with those of the others, and for a month that's a million times */
+const plainNames = new WeakMap<Event, string>();
+/** For comparing names: without its signs, without "PERUTTU" before it, and without a date at its end */
+const plainName = (e: Event): string => {
+  const known = plainNames.get(e);
+  if (known !== undefined) return known;
+  const name = withoutOff(original(e.name) ?? "")
     .toLowerCase()
-    .replace(/\s*(?:\p{L}{2}\s*)?\d{1,2}\.\s?\d{1,2}\.(?:\d{4})?\s*$/u, "")
+    .replace(/\s*(?:(?<!\p{L})\p{L}{2}\s*)?\d{1,2}\.\s?\d{1,2}\.(?:\d{4})?\s*$/u, "")
     .replace(/[^\p{L}\p{N}]/gu, "");
+  plainNames.set(e, name);
+  return name;
+};
 const isLong = (e: Event): boolean => e.lastDay !== undefined && daysBetween(e.day, e.lastDay) >= FEW_DAYS;
 const lastDayOf = (e: Event): Day => e.lastDay ?? e.day;
 /** Weekly mornings with the playground's own people, and a parish's clubs: more than half of all there is on weekdays */
@@ -53,10 +60,12 @@ interface Line {
 export class Answers {
   private sources: Sources;
   private now: () => number;
+  private sayRead: SayRead;
 
-  constructor(sources: Sources, now: () => number = Date.now) {
+  constructor(sources: Sources, now: () => number = Date.now, sayRead: SayRead = readAt) {
     this.sources = sources;
     this.now = now;
+    this.sayRead = sayRead;
   }
 
   async find(asked: Asked): Promise<string> {
@@ -88,7 +97,7 @@ export class Answers {
 
     const where = area?.district ? `${area.district} in Helsinki` : (area?.city ?? "Helsinki, Espoo and Vantaa");
     const head = [`For children, ${saySpan(days)}, ${where}. Found ${[`${dated} on ${days.from === days.to ? "this day" : "these days"}`, regular && count(regular, "regular session"), long && `${long} that ${long === 1 ? "runs" : "run"} for longer`].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1")}.`];
-    if (missing.length) head.push(`NOT ALL: ${missing.map((m) => cut(m, 300)).join(" ")}`);
+    if (missing.length) head.push(`NOT ALL: ${missing.map((m) => cut(m, REASON)).join(" ")}`);
     if (found.length) {
       const none = "No ages on a line: the data gives none";
       head.push([age === undefined ? `${none}.` : `Age ${age}: ${all.length - byAge.length} left out whose ages don't fit. ${none}, so check whether it suits.`, found.some((e) => e.why === "words") && "* found by words in its text, not by a children's keyword.", asked.freeOnly && FREE].filter(Boolean).join(" "));
@@ -102,11 +111,12 @@ export class Answers {
     }
 
     const left = [hobbies && count(hobbies, "hobby course"), off && `${off} cancelled`, over.length && `${over.length} already over today`, ...unplaced(then.filter((e) => !e.out && !(e.over !== undefined && e.over <= now)), area)].filter(Boolean);
+    const when = this.sayRead(Math.min(...read.map((r) => r.found.at)), Math.max(...read.map((r) => r.reader.hours)));
     const foot = [
       left.length && `Left out: ${left.join(", ")}.`,
       area?.district && "Museums' and theatres' own events have no district: ask for Helsinki to get them.",
       "Not covered: other towns, Facebook, Tiketti, cinemas, other parishes than Vantaa's and most places' own pages. kids_venue_news has news of museums, kids_places playgrounds and pools, kids_hobbies courses.",
-      `Data: ${sourcesOf(read.map((r) => r.reader))}. Read ${clock(Math.min(...read.map((r) => r.found.at)))}.`,
+      `Data: ${sourcesOf(read.map((r) => r.reader))}. ${when[0]!.toUpperCase()}${when.slice(1)}.`,
     ].filter(Boolean);
     return [...head, "", ...pages[page - 1]!, ...(pages.length > 1 ? [`Page ${page} of ${pages.length}.`, ""] : []), foot.join(" ")].join("\n");
   }
@@ -143,7 +153,7 @@ export class Answers {
 
   async event({ id }: { id: string }): Promise<string> {
     const wanted = id.trim();
-    if (!/^[a-z][a-z_]*:[\w-]+$/i.test(wanted) || wanted.length > 80) throw new Tell(`${quote(wanted, 60)} isn't an event's id. kids_find gives them at the end of each line.`);
+    if (!ID.test(wanted) || wanted.length > 80) throw new Tell(`${quote(wanted, 60)} isn't an event's id. kids_find gives them at the end of each line.`);
     const reader = readerOf(this.sources.readers, wanted);
     const answer = await reader.one(wanted);
     if (!answer) throw new Tell(`There's no event ${wanted} any more. Look for it again with kids_find.`);
@@ -163,14 +173,14 @@ export class Answers {
       `About: ${d.about ? quote(d.about, DESCRIPTION) : "nothing in the data"}`,
       `Link: ${d.link ?? "none in the data"}`,
       `For children: ${d.marked ? `marked "${d.marked}" in the data` : "the data doesn't say so, only its words"}.${d.organiser ? ` Organiser: ${quote(d.organiser, 100)}` : ""}`,
-      `Data: ${reader.credit}, read ${clock(answer.at)}. Check the link before you go.`,
+      `Data: ${reader.credit}, ${this.sayRead(answer.at, reader.hours)}. Check the link before you go.`,
     ]
       .filter(Boolean)
       .join("\n");
   }
 
-  hobbies = (asked: AskedHobbies): Promise<string> => hobbies(this.sources, asked, this.now());
-  places = (asked: AskedPlaces): Promise<string> => places(this.sources, asked, this.now());
+  hobbies = (asked: AskedHobbies): Promise<string> => hobbies(this.sources, asked, this.now(), this.sayRead);
+  places = (asked: AskedPlaces): Promise<string> => places(this.sources, asked, this.now(), this.sayRead);
 
   async news({ venue, days }: { venue?: Maybe<VenueName>; days?: Maybe<number> }): Promise<string> {
     const names = venue ? [venue] : [...VENUES];
@@ -194,7 +204,7 @@ export class Answers {
       [
         only.length && `${only.join(" and ")}: only their news. Their workshops are on ${only.map((n) => `https://${n.toLowerCase()}.fi`).join(" and ")}, which this server doesn't read: look there if you can search the web.`,
         "Not covered: other places, such as Taidehalli, whose events kids_find has as far as Museot.fi lists them.",
-        `From the places' own sites, read ${clock(Math.min(...read))}.`,
+        `From the places' own sites, ${this.sayRead(Math.min(...read), 6)}.`,
       ]
         .filter(Boolean)
         .join(" "),
@@ -202,6 +212,8 @@ export class Answers {
   }
 }
 
+/** "helsinki:agptw7lcha", "jiiri:41afdd0e-2fec-…", "hkm:wp-1385". All that were seen are like this, and little that somebody could write instead is */
+const ID = /^[a-z][a-z_]*:[a-z\d]+(?:-[a-z\d]+)*$/;
 const FREE = 'Free is only what the data calls free. One that\'s free for children alone isn\'t in this, and one that is can still cost something for a part: kids_event has its text.';
 
 /** Those with a licence as it asks, and the places' own pages by their short names */
@@ -222,7 +234,7 @@ const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N
 /** "Tikkurila" and "Tikkurilan" */
 const alike = (a: string, b: string): boolean => a === b || (Math.min(a.length, b.length) > 3 && (a.startsWith(b) || b.startsWith(a)));
 /** Whether two sources can mean the same place. Undefined when one of them names none */
-function samePlace(a: Event, b: Event): boolean | undefined {
+function samePlace(a: Event, b: Event, { byName = true } = {}): boolean | undefined {
   const [one, other] = [a, b].map((e) => (e.place === "place not given" ? "" : e.place.toLowerCase())) as [string, string];
   if (!one || !other) return undefined;
   if (one === other) return true;
@@ -230,19 +242,32 @@ function samePlace(a: Event, b: Event): boolean | undefined {
   const kinds = [one, other].map((p) => [...p.matchAll(KIND)].map((m) => m[1]!)) as [string[], string[]];
   const [mine, theirs] = [one, other].map((p) => wordsIn(p).filter((w) => !COMMON.test(w))) as [string[], string[]];
   if (mine.some((w) => theirs.some((v) => alike(w, v)))) return !kinds[0].length || !kinds[1].length || kinds[0].some((k) => kinds[1].includes(k));
+  if (!byName) return false;
   // An event that's called after its place is there, whatever else the other source calls it
   const name = wordsIn(original(a.name) ?? "");
   return [...mine, ...theirs].some((w) => w.length > 3 && name.some((n) => alike(n, w)));
 }
 /** Another source's entry of the same event: nothing that a parent could choose by tells them apart. It may lack the time or the ages. */
 function isSame(first: Event, e: Event): boolean {
+  if (isOff(first) !== isOff(e)) return false;
   if (first.city !== e.city || plainName(first) !== plainName(e) || first.day > lastDayOf(e) || lastDayOf(first) < e.day) return false;
   if (first.ages && e.ages && sayAges(first.ages) !== sayAges(e.ages)) return false;
   if (e.time && first.time !== e.time) return false;
   return samePlace(first, e) ?? e.time !== undefined;
 }
+const isOff = (e: Event): boolean => e.out === "off";
+/** What one source says is cancelled can still be on in another one. Only an entry that's surely about the same: all of its days, the same place, and no other time or ages */
+function isCalledOff(off: Event, e: Event): boolean {
+  if (off.city !== e.city || plainName(off) !== plainName(e) || e.day < off.day || lastDayOf(e) > lastDayOf(off)) return false;
+  if (off.ages && e.ages && sayAges(off.ages) !== sayAges(e.ages)) return false;
+  return (!off.time || !e.time || off.time === e.time) && samePlace(off, e, { byName: false }) === true;
+}
 /** The same event comes once, also when two sources have it, or one of them twice. The first one stays. */
-function merged(lists: Event[][]): Event[] {
+function merged(all: Event[][]): Event[] {
+  // A source that has it once more, and not as cancelled, knows better
+  const off = all.flatMap((list) => list.filter((e) => isOff(e) && !list.some((o) => !isOff(o) && isCalledOff(e, o))));
+  // Before anything else, or a cancelled day would hide another source's entry that goes on after it
+  const lists = all.map((list) => list.filter((e) => isOff(e) || !off.some((o) => isCalledOff(o, e))));
   const ids = new Set<string>();
   const starts = new Set<string>();
   const kept: Event[] = [];
@@ -250,7 +275,7 @@ function merged(lists: Event[][]): Event[] {
     const before = [...kept];
     for (const e of list) {
       const name = plainName(e);
-      const start = `${e.placeId || e.place}|${e.day} ${e.time}|${name}|${e.ages && sayAges(e.ages)}`;
+      const start = `${e.placeId || e.place}|${e.day} ${e.time}|${name}|${e.ages && sayAges(e.ages)}|${isOff(e)}`;
       // An entry with several days has one id for all of them
       const one = `${e.id} ${e.day} ${e.time}`;
       if (ids.has(one) || starts.has(start)) continue;

@@ -22,7 +22,8 @@ const gone = () => Promise.reject(new Error("The handler is gone"));
 /** As Cloudflare gives it to the object */
 function given(send: Relay) {
   const letGo = vi.fn();
-  return { letGo, relay: Object.assign(send, { dup: () => Object.assign((...r: Parameters<Relay>) => send(...r), { [Symbol.dispose]: letGo }) }) as Relay };
+  const given = vi.fn();
+  return { letGo, given, relay: Object.assign((...r: Parameters<Relay>) => send(...r), { [Symbol.dispose]: given, dup: () => Object.assign((...r: Parameters<Relay>) => send(...r), { [Symbol.dispose]: letGo }) }) as Relay };
 }
 /** An answer that breaks off after its first bytes */
 const broken = (status = 200) => new Response(new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode("ha")), c.error(new Error("gone"))) }), { status });
@@ -176,7 +177,7 @@ describe("the relay", () => {
   });
 
   test("is kept until a streamed answer has ended, and then given back", async () => {
-    const { relay, letGo } = given(async () => new Response("late"));
+    const { relay, letGo, given: first } = given(async () => new Response("late"));
     let go = () => {};
     const held = new Promise<void>((resolve) => (go = resolve));
     const answer = await through(relay, async () => {
@@ -191,10 +192,36 @@ describe("the relay", () => {
       return new Response(readable, { status: 201, headers: { "X-A": "b" } });
     });
     expect([answer.status, answer.headers.get("X-A")]).toEqual([201, "b"]);
+    expect(first).toHaveBeenCalledOnce();
     expect(letGo).not.toHaveBeenCalled();
     go();
     expect(await answer.text()).toBe("late");
     expect(letGo).toHaveBeenCalledOnce();
+
+    // An assistant that hangs up, at once and once something is there for it
+    for (const ms of [0, 5]) {
+      const left = given(async () => undefined);
+      const endless = await through(left.relay, async () => new Response(new ReadableStream({ start: (c) => c.enqueue(new Uint8Array(3)) })));
+      if (ms) await new Promise((r) => setTimeout(r, ms));
+      await endless.body!.cancel();
+      expect(left.letGo).toHaveBeenCalledOnce();
+    }
+
+    // … but not before what's on its way is there
+    vi.stubGlobal("fetch", async () => new Response("from the object"));
+    let arrive = () => {};
+    const busy = given(() => new Promise((resolve) => (arrive = () => resolve(new Response("from the handler")))));
+    let work: Promise<string[]> | undefined;
+    const answered = await through(busy.relay, async () => {
+      work = (async () => [(await relayed(PAGE, LIMITS)).body, (await relayed(PAGE, LIMITS)).body])();
+      return new Response(new ReadableStream({ start: (c) => c.enqueue(new Uint8Array(3)) }));
+    });
+    await answered.body!.cancel();
+    expect(busy.letGo).not.toHaveBeenCalled();
+    arrive();
+    // The next one has no handler any more
+    expect(await work).toEqual(["from the handler", "from the object"]);
+    expect(busy.letGo).toHaveBeenCalledOnce();
 
     const other = given(async () => undefined);
     await through(other.relay, async () => new Response(null, { status: 202 }));

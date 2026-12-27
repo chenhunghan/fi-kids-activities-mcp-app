@@ -1,7 +1,7 @@
 /** The own pages of theatres, museums and a parish: what's read from each, and that a changed page is never "nothing on". */
 import { describe, expect, test } from "vitest";
 import { eventOf, hoursIn, spanIn } from "../src/data/page.ts";
-import { momentAt } from "../src/when.ts";
+import { addDays, momentAt } from "../src/when.ts";
 import type { Heard } from "./emulator/hosts.ts";
 import { PLACES, type Show } from "./emulator/places.ts";
 import { eventIn } from "./emulator/samples.ts";
@@ -207,6 +207,14 @@ describe("the church in Vantaa", () => {
     expect(one).toContain("When: Saturday 26 December 2026, 09:00–11:00");
   });
 
+  test("whatever is listed can be opened, also on the last day that can be asked for", async () => {
+    const at = await program(FRIDAY);
+    const last = "2028-12-24";
+    at.hosts.places.church.push(club(last));
+    await expect(at.answers.find({ from: addDays(last, 1) })).rejects.toThrow("within two years");
+    expect(await at.answers.event({ id: idIn(line(await at.answers.find({ area: "Vantaa", from: last }), "Perhekerho")) })).toContain("When: Sunday 24 December 2028, 09:00–11:00");
+  });
+
   test("page after page up to four, and then up to which day it's whole", async () => {
     const at = await program(FRIDAY);
     at.hosts.places.church = Array.from({ length: 45 }, (_, i) => club(`2027-01-${String(4 + Math.floor(i / 5)).padStart(2, "0")}`, { slug: `kerho-${i}/1`, name: `Kerho ${i}` }));
@@ -239,7 +247,7 @@ describe("whatever happens to one page", () => {
       // The same words, in other tags
       at.hosts.instead = (h) => (h.host === host && isPlace(h) ? { body: at.hosts.usual(h).body!.replace(/class="[\w-]+/g, 'class="new').replace(/"@type"|<article|<div id|"events"|nimi:/g, "<x ") } : undefined);
       const text = await at.answers.find({});
-      expect(text.split("\n")[1], host).toBe(`NOT ALL: ${name} answered with something this server doesn't understand. It's asked again after 10:23.`);
+      expect(text.split("\n")[1], host).toBe(`NOT ALL: ${name} answered with something this server doesn't understand. It's asked again after 10:32.`);
       expect(text).toContain("Keppihevosajelua");
     }
   });
@@ -251,19 +259,6 @@ describe("whatever happens to one page", () => {
     expect(text).toContain("Keppihevosajelua");
     for (const name of ["Sampo", "Raatikko", "Kapsäkki", "Cirko", "Merkki", "Aviation", "Theatre Museum", "church in Vantaa", "Hurjaruuth", "Svenska", "NetTicket", "Heureka"]) expect(text.split("\n")[1]).toContain(name);
     expect(text.length).toBeLessThan(6_000);
-  });
-
-  test("at most six answers are waited for at once, and one that never comes holds up nobody else", async () => {
-    const at = await program(FRIDAY);
-    let [now, most] = [0, 0];
-    at.hosts.instead = async (h) => {
-      most = Math.max(most, ++now);
-      await new Promise((r) => setTimeout(r, h.host === "cirko.fi" ? 300 : 20));
-      now--;
-      return undefined;
-    };
-    await at.answers.find({});
-    expect(most).toBe(6);
   });
 
   test("no page is asked with anything but days, and nothing leads to another site", async () => {

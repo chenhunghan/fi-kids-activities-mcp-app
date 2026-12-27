@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import type { CityName } from "../areas.ts";
 import { cut, plain } from "../text.ts";
 import { addDays, type Day, type Days, isDay, momentAt } from "../when.ts";
-import { type Details, type Event, isAbout, original, sayTimes, type Words } from "./events.ts";
+import { type Details, type Event, isAbout, original, sayTimes, saysOff, type Words } from "./events.ts";
 import { type Gate, HOUR, type Service } from "./gate.ts";
 import type { Found, Reader } from "./reader.ts";
 
@@ -59,12 +59,13 @@ export function eventOf({ time, until, short, lastDay = undefined, ages, regular
     ...(over !== undefined && { over }),
     ...(ages && { ages }),
     ...(regular && { regular: true as const }),
+    ...(saysOff(e.name) && { out: "off" as const }),
   };
 }
 export const detailsFrom = (event: Event, marked: string | undefined): Details => {
-  const { name, short, place, city, link, ages, prices, free, paid, series } = event;
+  const { name, short, place, city, link, ages, prices, free, paid, series, out } = event;
   const about = original(short);
-  return { name, off: false, when: [sayTimes(event)], series, where: `${place}, ${city}`, prices: prices.map((price) => ({ price })), free, paid, ...(ages && { ages }), ...(marked && { marked }), ...(about && { about }), ...(link && { link }) };
+  return { name, off: out === "off", when: [sayTimes(event)], series, where: `${place}, ${city}`, prices: prices.map((price) => ({ price })), free, paid, ...(ages && { ages }), ...(marked && { marked }), ...(about && { about }), ...(link && { link }) };
 };
 
 export interface Source extends Service {
@@ -96,13 +97,15 @@ export function pageReader(gate: Gate, it: Source, url: string, read: (body: str
     districts: false,
     credit: `${it.credit}'s own site`,
     own: it.credit,
+    hours: 6,
     find: all,
     async one(id) {
       const { at, events } = await all();
       const same = events.filter((e) => e.id === id);
-      const [event] = same;
+      // Several dates can have one page, and only some of them be cancelled
+      const event = same.find((e) => e.out !== "off") ?? same[0];
       if (!event) return undefined;
-      const details = { ...detailsFrom(event, event.why === "keyword" ? it.marked : undefined), when: same.map(sayTimes) };
+      const details = { ...detailsFrom(event, event.why === "keyword" ? it.marked : undefined), when: same.map((e) => `${sayTimes(e)}${e.out === "off" && event.out !== "off" ? " (cancelled)" : ""}`) };
       return { at, details: more ? await more(event, details) : details };
     },
   };

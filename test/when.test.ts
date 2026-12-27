@@ -1,6 +1,6 @@
 /** Days in Finland, from the server's own clock: nights, ends of months and years, and both changes of the clocks. */
 import { expect, test } from "vitest";
-import { addDays, clock, dateOf, type Days, daysAsked, sayDay, sayLongDay, weekday } from "../src/when.ts";
+import { addDays, clock, dateOf, type Days, daysAsked, holidayOn, sayDay, sayLongDay, weekday } from "../src/when.ts";
 
 const at = (iso: string) => Date.parse(iso);
 /** A Friday morning */
@@ -69,4 +69,14 @@ test("days that aren't clear are refused with what today is", () => {
   expect(refusal({ from: "2026-12-01", to: "2026-12-24" })).toMatch(/over already.*Today is Friday 25 December 2026/);
   expect(refusal({ from: "2027-02-30" })).toMatch(/"2027-02-30" isn't a day/);
   expect(refusal({ from: "26.12." })).toMatch(/2026-12-26/);
+});
+
+test("Finland's public holidays, and the days before them", () => {
+  // From the almanac. The last two are the rule's own exceptions
+  const EASTER = ["2026-04-05", "2027-03-28", "2028-04-16", "2029-04-01", "2030-04-21", "2031-04-13", "2032-03-28", "2033-04-17", "2035-03-25", "2038-04-25", "2049-04-18", "2076-04-19"];
+  for (const day of EASTER) expect([-3, -2, -1, 0, 1, 2].map((n) => holidayOn(addDays(day, n)))).toEqual(["the day before Good Friday", "Good Friday", "the day before Easter Sunday", "Easter Sunday", "Easter Monday", undefined]);
+  const all = (year: number) => Array.from({ length: 366 }, (_, i) => addDays(`${year}-01-01`, i)).filter((d) => d.startsWith(String(year)) && holidayOn(d) && !holidayOn(d)!.startsWith("the day before")).map((d) => `${d.slice(5)} ${holidayOn(d)}`);
+  expect(all(2027)).toEqual(["01-01 New Year's Day", "01-06 Epiphany", "03-26 Good Friday", "03-28 Easter Sunday", "03-29 Easter Monday", "05-01 May Day", "05-06 Ascension Day", "05-16 Whit Sunday", "06-26 Midsummer Day", "11-06 All Saints' Day", "12-06 Independence Day", "12-25 Christmas Day", "12-26 Boxing Day"]);
+  expect(all(2026).filter((d) => /Mids|Saints/.test(d))).toEqual(["06-20 Midsummer Day", "10-31 All Saints' Day"]);
+  expect(["2026-12-31", "2027-01-05", "2027-04-30", "2027-06-25", "2027-12-24", "2027-12-27"].map(holidayOn)).toEqual(["the day before New Year's Day", "the day before Epiphany", "the day before May Day", "the day before Midsummer Day", "the day before Christmas Day", undefined]);
 });
