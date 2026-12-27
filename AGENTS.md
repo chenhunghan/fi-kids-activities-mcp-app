@@ -22,7 +22,7 @@ Shared by both versions:
 - `src/data/page.ts`: what the readers of a place's own page share. `heureka.ts`, `calendars.ts` (Sampo, Raatikko), `stages.ts`, `museums.ts`, `parish.ts`: those readers.
 - `src/data/courses.ts`: Helsinki's courses, for `src/hobbies.ts`. `src/data/nearby.ts`: the Service Map and the opening hours, for `src/places.ts`.
 - `src/data/venues.ts`: news feeds, and the events of HAM and Amos Rex. `museot.ts`: Museot.fi's page for families, with the table of museums in the three cities.
-- `src/data/gate.ts`: the only way to a service: limits, pauses after a failure, what's kept and for how long. `send.ts` sends.
+- `src/data/gate.ts`: the only way to a service: limits, how long a question may take, what rests after a failure, what's kept and for how long. `send.ts` sends.
 - `src/when.ts`: days and times in Finland. `src/areas.ts`: cities and districts. `src/text.ts`: others' texts made safe.
 - `src/answers.ts`: what the tools find and say. `src/say.ts`: what they say in the same way. `src/server.ts`: the tools and the instructions for assistants.
 - `src/kept.ts`: what's remembered: values by name, each until its time, in SQLite. Synchronous, so nothing comes between reading and writing.
@@ -43,7 +43,7 @@ On Cloudflare, `src/worker`:
 
 1. Write in `docs/sources.md` what was seen: address, size, fields, what its robots.txt and terms say.
 2. Imitate it in `test/emulator`, with invented events in the shape that was seen, and write the test first.
-3. `src/data/<name>.ts`: a function that takes the gate and makes a `Reader`. Its events have ids `<name>:…`, their days, and only what the source says. Ask through `gate.ask`, keep through `gate.keep`. A page without any event it can read is `gate.failed(…)`, and entries that can't be read are counted in `missing`.
+3. `src/data/<name>.ts`: a function that takes the gate and makes a `Reader`. Its events have ids `<name>:…`, their days, and only what the source says. Ask through `gate.ask`, keep through `gate.keep`. A page without any event it can read is `gate.failed(…)`, and one that's only about an event by its id has `one: true` too, so that a made-up id closes nothing. Entries that can't be read are counted in `missing`.
 4. One line in `src/data/readers.ts`, and its id in `SERVICE_IDS` in `gate.ts`, so that a reset waits for it.
 5. Dates come only from what the page marks as a date: a field, JSON-LD, a date element.
 

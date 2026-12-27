@@ -61,7 +61,7 @@ export function calendarReader(gate: Gate, it: Theatre): Reader {
     let broken = false;
     for (let page = 1; page <= MOST_PAGES; page++) {
       try {
-        const { status, body } = await gate.ask(it, `${it.site}${PATH}?per_page=${PAGE}&start_date=${from}&end_date=${to}${page > 1 ? `&page=${page}` : ""}`, LIMITS, true);
+        const { status, body } = await gate.ask(it, `${it.site}${PATH}?per_page=${PAGE}&start_date=${from}&end_date=${to}${page > 1 ? `&page=${page}` : ""}`, LIMITS, { orNone: true });
         const answer = jsonOf(body);
         // For days without any it can say so with a 404, in its own words
         if (status === 404 && typeof answer?.["code"] === "string" && !String(answer["code"]).startsWith("rest_")) break;
@@ -97,10 +97,10 @@ export function calendarReader(gate: Gate, it: Theatre): Reader {
         `event ${id}`,
         async () => {
           const at = gate.now();
-          const { status, body } = await gate.ask(it, `${it.site}${PATH}/${number}`, LIMITS, true);
+          const { status, body } = await gate.ask(it, `${it.site}${PATH}/${number}`, LIMITS, { orNone: true, one: true });
           if (status === 404) return { at };
           const event = read(it, jsonOf(body) ?? {});
-          if (typeof event !== "object") throw gate.failed(it, CHANGED);
+          if (typeof event !== "object") throw gate.failed(it, CHANGED, { one: true });
           return { at, event };
         },
         () => HOUR,

@@ -98,7 +98,7 @@ export function heurekaReader(gate: Gate): Reader {
       "events heurekaday",
       async () => {
         const at = gate.now();
-        const part = await gate.ask(IT, PART, LIMITS, true);
+        const part = await gate.ask(IT, PART, LIMITS, { orNone: true });
         const found = programmeIn(part.body, at) ?? programmeIn((await gate.ask(IT, PAGE, LIMITS)).body, at);
         if (!found) throw gate.failed(IT, CHANGED);
         return found;

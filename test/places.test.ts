@@ -253,19 +253,6 @@ describe("whatever happens to one page", () => {
     expect(text.length).toBeLessThan(6_000);
   });
 
-  test("at most six answers are waited for at once, and one that never comes holds up nobody else", async () => {
-    const at = await program(FRIDAY);
-    let [now, most] = [0, 0];
-    at.hosts.instead = async (h) => {
-      most = Math.max(most, ++now);
-      await new Promise((r) => setTimeout(r, h.host === "cirko.fi" ? 300 : 20));
-      now--;
-      return undefined;
-    };
-    await at.answers.find({});
-    expect(most).toBe(6);
-  });
-
   test("no page is asked with anything but days, and nothing leads to another site", async () => {
     const at = await program(FRIDAY);
     at.hosts.places.merkki.push({ name: "Paja lapsille", day: SATURDAY, from: "10:00", to: "11:00", slug: "x\"><script>" });

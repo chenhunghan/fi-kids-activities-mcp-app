@@ -35,7 +35,7 @@ The answers that the services gave, saved, put through the finished Worker on a 
 | 10 ms on the processor for a request in the Worker before it (Workers) | It checks the token, passes the request on, and sends the 29 requests without reading their answers: less than 1 ms for those with 13 MB in all, measured with a small Worker built the same way. Reading them there took about 30 ms, so the object does |
 | 128 MB of memory (Workers) | about 25 MB in use, more until it's cleaned up |
 | 8 MB for one value in the storage (Durable Objects) | under 4 MB with 800 events of the longest texts, in a test. One that didn't fit would be answered and not kept |
-| 100,000 requests a day, 13,000 GB-s a day ([prices](https://developers.cloudflare.com/durable-objects/platform/pricing/)) | A question that waits 40 seconds is 5 GB-s |
+| 100,000 requests a day, 13,000 GB-s a day ([prices](https://developers.cloudflare.com/durable-objects/platform/pricing/)) | A question that waits 45 seconds, the longest there is, is 6 GB-s |
 
 Cloudflare's pages were read on 25 December 2026. So all sources fit, and none was left out for it. The least room is in the 50 requests: 3 are left, so a new source of events should cost one, and after three of them another source has to read fewer pages.
 

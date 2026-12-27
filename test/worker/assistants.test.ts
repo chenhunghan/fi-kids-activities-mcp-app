@@ -182,6 +182,19 @@ describe("the same as on a person's own computer", () => {
     expect(at.hosts.asked.sort()).toEqual(["espoo", "museot"]);
   });
 
+  test("a tool waits for six answers at once, and no more", async () => {
+    const at = await server();
+    let [now, most] = [0, 0];
+    at.hosts.instead = async () => {
+      most = Math.max(most, ++now);
+      await new Promise((r) => setTimeout(r, 200));
+      now--;
+      return undefined;
+    };
+    expect(await call(await at.assistant(), "find", WEEKEND)).not.toContain("NOT ALL");
+    expect(most).toBe(6);
+  });
+
   test("events and a refusal are still there when Cloudflare has ended the server", async () => {
     const at = await server();
     const { access_token } = await at.connect();

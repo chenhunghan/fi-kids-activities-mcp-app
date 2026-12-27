@@ -1,0 +1,200 @@
+/** Services that are slow, silent or in trouble, in time that the test moves: how long a question lasts, and what rests after a failure. */
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { Answers } from "../src/answers.ts";
+import { type Alone, END, Gate, oneQuestion, PATIENCE } from "../src/data/gate.ts";
+import { sourcesOver } from "../src/data/readers.ts";
+import { type Answer, NoAnswer, type Send } from "../src/data/send.ts";
+import { Tell } from "../src/tell.ts";
+import { addDays } from "../src/when.ts";
+import { ESPOO, FakeHosts, HELSINKI, type Instead } from "./emulator/hosts.ts";
+import { eventIn } from "./emulator/samples.ts";
+import { memory } from "./support/setup.ts";
+
+const FRIDAY = "2026-12-25T10:21:00+02:00";
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const QUICK = 50;
+
+beforeEach(() => void vi.useFakeTimers({ now: Date.parse(FRIDAY), toFake: ["Date", "setTimeout", "clearTimeout"] }));
+afterEach(() => void vi.useRealTimers());
+
+const queues = (): Alone => {
+  const last = new Map<string, Promise<unknown>>();
+  return (name, run) => {
+    const next = (last.get(name) ?? Promise.resolve()).then(run);
+    last.set(name, next.catch(() => undefined));
+    return next;
+  };
+};
+
+/** The whole program, over hosts that answer after so many milliseconds. Never is a silent one */
+function program({ after = () => QUICK, instead = () => undefined }: { after?: (host: string, path: string) => number; instead?: (host: string, path: string) => Instead | undefined } = {}) {
+  const at = { after, instead };
+  const hosts = new FakeHosts(Date.now());
+  const heard: { host: string; path: string; at: number }[] = [];
+  let [now, most] = [0, 0];
+  const start = Date.now();
+  const send: Send = async (url, { ms }): Promise<Answer> => {
+    const { host, pathname, search } = new URL(url);
+    const path = pathname + search;
+    heard.push({ host, path, at: Date.now() - start });
+    const wait = at.after(host, path);
+    most = Math.max(most, ++now);
+    await new Promise((r) => setTimeout(r, Math.min(wait, ms)));
+    now--;
+    if (wait > ms) throw new NoAnswer();
+    const { status = 200, headers = {}, body = "" } = at.instead(host, path) ?? hosts.usual({ host, path, method: "GET" });
+    return { status, headers: Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])), body };
+  };
+  const { kept } = memory(Date.now);
+  const answers = new Answers(sourcesOver(new Gate(kept, send, queues())));
+  /** As an assistant asks: what it hears, and after how long */
+  const ask = async (run: (a: Answers) => Promise<string>) => {
+    const from = Date.now();
+    const text = await oneQuestion(() => run(answers)).catch((err: unknown) => String(err));
+    return { text, took: Date.now() - from };
+  };
+  /** All at once, until the last one has its answer */
+  const all = async (...runs: ((a: Answers) => Promise<string>)[]) => {
+    const asked = Promise.all(runs.map(ask));
+    await vi.runAllTimersAsync();
+    return asked;
+  };
+  return Object.assign(at, { hosts, heard, kept, all, most: () => most });
+}
+/** Questions about different days, so none of them waits for another one's answer */
+const different = (n: number, area?: string) => Array.from({ length: n }, (_, i) => (a: Answers) => a.find({ from: addDays("2027-01-04", i), area }));
+
+describe("no question lasts longer than 45 seconds", () => {
+  test.each([
+    ["Helsinki's service takes 9 seconds", 8, { after: (host: string) => (host === HELSINKI ? 9 * SECOND : QUICK) }],
+    ["every service takes 9 seconds", 8, { after: () => 9 * SECOND }],
+    ["Helsinki's service is silent", 12, { after: (host: string) => (host === HELSINKI ? Infinity : QUICK) }],
+    ["every service is silent", 1, { after: () => Infinity }],
+    ["every service is silent", 3, { after: () => Infinity }],
+    ["every service is silent", 12, { after: () => Infinity }],
+  ])("%s, and %i ask at once", async (_, n, how) => {
+    const at = program(how);
+    const answers = await at.all(...different(n));
+    for (const { took } of answers) expect(took).toBeLessThanOrEqual(END);
+    // Nothing is asked for that nobody waits for any more
+    for (const h of at.heard) expect(h.at).toBeLessThan(PATIENCE);
+  });
+
+  test("whoever waited in vain hears why, with what the others gave, and gets it all a little later", async () => {
+    const at = program({ after: (host) => (host === HELSINKI ? 9 * SECOND : QUICK) });
+    at.hosts.cities.espoo.push(eventIn("espoo", { name: "Pulkkapäivä", day: "2027-01-11", from: "10:00", to: "11:00" }));
+    at.hosts.cities.helsinki.push(...Array.from({ length: 8 }, (_, i) => eventIn("helsinki", { name: `Hiihtopäivä ${i}`, day: addDays("2027-01-04", i), from: "10:00", to: "11:00" })));
+    const answers = await at.all(...different(8));
+    expect(answers[0]!.text).not.toContain("NOT ALL");
+    const { text, took } = answers[7]!;
+    expect(took).toBeGreaterThanOrEqual(PATIENCE);
+    expect(took).toBeLessThanOrEqual(END);
+    expect(text).toContain("NOT ALL: Helsinki's event service couldn't be asked in time: it's slow now, or others are waiting for it too. Ask again in a minute.");
+    expect(text).toContain("Pulkkapäivä");
+    expect(text).not.toContain("Hiihtopäivä 7");
+    const [again] = await at.all(different(8)[7]!);
+    expect(again!.text).toContain("Hiihtopäivä 7");
+    expect(again!.text).not.toContain("NOT ALL");
+  });
+
+  test("whoever still waits gets what another one has brought meanwhile", async () => {
+    const at = program({ after: (host) => (host === HELSINKI ? 19 * SECOND : QUICK) });
+    at.hosts.cities.helsinki.push(eventIn("helsinki", { name: "Hiihtopäivä", day: "2027-01-05", from: "10:00", to: "11:00" }));
+    // 38 seconds for the two searches: too late to ask by itself
+    const [first, second] = await at.all(...Array.from({ length: 2 }, () => (a: Answers) => a.find({ from: "2027-01-05", area: "Kallio" })));
+    expect(second).toEqual(first);
+    expect(second!.took).toBeGreaterThan(PATIENCE);
+    expect(second!.text).not.toContain("NOT ALL");
+    expect(second!.text).toContain("Found 1 on this day");
+  });
+
+  test("the hobbies, 8 pages of 9 seconds: what was read in time, and how many there are", async () => {
+    const at = program({ after: () => 9 * SECOND });
+    at.hosts.cities.helsinki.push(...Array.from({ length: 767 }, (_, i) => eventIn("helsinki", { name: `Kerho ${i}`, day: "2027-01-15", from: "17:00", to: "18:00", lastDay: "2027-05-01", more: { type_id: "Course" } })));
+    const [one] = await at.all((a) => a.hobbies({ area: "Helsinki" }));
+    expect(one!.took).toBeLessThanOrEqual(END);
+    expect(one!.text).toContain("Only 400 of 770 courses were read: Helsinki's event service couldn't be asked in time");
+  });
+
+  test("Espoo is silent: Helsinki's copies of its events are still asked for", async () => {
+    const at = program({ after: (host) => (host === ESPOO ? Infinity : 2 * SECOND) });
+    const [one] = await at.all((a) => a.find({ area: "Espoo" }));
+    expect(one!.text).toContain("Helsinki's copies of Espoo's events are here instead");
+    expect(one!.took).toBeLessThanOrEqual(END);
+  });
+});
+
+describe("answers that are waited for at once", () => {
+  test("are six for one question: one that never comes holds up nobody else's", async () => {
+    const one = program({ after: () => SECOND });
+    await one.all((a) => a.find({}));
+    expect(one.most()).toBe(6);
+    // Cloudflare counts them for each request that came in
+    const silent = ["cirko.fi", "merkkiin.fi", "ilmailumuseo.fi", "teatterimuseo.fi", "hurjaruuth.fi", "www.netticket.fi", "svenskateatern.fi"];
+    const at = program({ after: (host) => (silent.includes(host) ? Infinity : QUICK) });
+    const [, news] = await at.all((a) => a.find({}), (a) => a.news({ venue: "Korkeasaari" }));
+    expect(news!.took).toBeLessThan(SECOND);
+  });
+});
+
+describe("after a failure", () => {
+  const asked = (at: ReturnType<typeof program>, host: string) => at.heard.filter((h) => h.host === host).length;
+
+  test("what failed isn't asked for again for two minutes, and everything else is", async () => {
+    const at = program({ instead: (host, path) => (host === ESPOO && path.includes("start=2027-01-04") ? { status: 500 } : undefined) });
+    at.hosts.cities.espoo.push(eventIn("espoo", { name: "Pulkkapäivä", day: "2027-01-05", from: "10:00", to: "11:00" }));
+    const [bad, good] = different(2, "Espoo") as [(a: Answers) => Promise<string>, (a: Answers) => Promise<string>];
+    expect((await at.all(bad))[0]!.text).toContain("NOT ALL: Espoo's event service answered with an error (500). It's asked again after 10:24.");
+    const once = asked(at, ESPOO);
+    const [, fine] = await at.all(bad, good);
+    expect(fine!.text).toContain("Pulkkapäivä");
+    expect(fine!.text).not.toContain("NOT ALL");
+    expect(asked(at, ESPOO)).toBe(once + 1);
+    vi.advanceTimersByTime(2 * MINUTE + SECOND);
+    await at.all(bad);
+    expect(asked(at, ESPOO)).toBe(once + 2);
+  });
+
+  test("a second question that fails is the service's own trouble, and it's left alone", async () => {
+    const at = program({ instead: (host) => (host === ESPOO ? { body: "<html>" } : undefined) });
+    await at.all(...different(5, "Espoo"));
+    expect(asked(at, ESPOO)).toBe(2);
+  });
+
+  test("silence is that at once: the next one would wait as long", async () => {
+    const at = program({ after: (host) => (host === ESPOO ? Infinity : QUICK) });
+    await at.all(...different(5, "Espoo"));
+    expect(asked(at, ESPOO)).toBe(1);
+  });
+
+  test("an event whose id somebody made up closes nothing, whatever the service says about it", async () => {
+    const at = program({ instead: (_, path) => (/\/event\/x|\/events\/\d/.test(path) ? { status: 500 } : /\/event\/y/.test(path) ? { body: "<html>" } : undefined) });
+    for (const id of ["helsinki:x1", "x:x2", "x:x3", "y:y1", "y:y2", "espooevents:x1", "espooevents:x2", "sampo:1", "sampo:2", "sampo:3"]) await at.all((a) => a.event({ id: id.replace(/^([xy]):/, "other:$1") }));
+    at.instead = () => undefined;
+    const [all] = await at.all((a) => a.find({}));
+    expect(all!.text).not.toContain("NOT ALL");
+  });
+
+  test("what one assistant has no more requests for isn't what the next one gets", async () => {
+    const at = program();
+    at.hosts.cities.espoo.push(...Array.from({ length: 150 }, (_, i) => eventIn("espoo", { name: `Paja ${i}`, day: "2027-01-04", from: "10:00", to: "11:00" })));
+    const allow = at.kept.allow.bind(at.kept);
+    let left = 1;
+    at.kept.allow = (...limits) => {
+      if (limits.some((l) => l.what === "asked espoo") && !left--) throw new Tell("You have used your share.");
+      return allow(...limits);
+    };
+    const [day] = different(1, "Espoo") as [(a: Answers) => Promise<string>];
+    expect((await at.all(day))[0]!.text).toMatch(/NOT ALL: Only 100 of \d+ events were read: You have used your share\./);
+    at.kept.allow = allow;
+    expect((await at.all(day))[0]!.text).not.toContain("NOT ALL");
+  });
+
+  test("what the version before had written down still holds", async () => {
+    const at = program();
+    at.kept.put("away espoo", { why: "Espoo's event service didn't answer. It's asked again after 10:23." }, 2 * MINUTE);
+    expect((await at.all((a) => a.find({ area: "Espoo" })))[0]!.text).toContain("NOT ALL: Espoo's event service didn't answer. It's asked again after 10:23.");
+    expect(asked(at, ESPOO)).toBe(0);
+  });
+});

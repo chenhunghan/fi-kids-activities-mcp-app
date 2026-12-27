@@ -40,10 +40,8 @@ export interface Courses {
 
 /** Courses that begin within so many days are there too */
 const AHEAD = 60;
-/** 767 in December 2026 */
+/** 767 in December 2026. A page took two to four seconds */
 const MOST_PAGES = 8;
-/** Each page takes about four seconds */
-const WAIT = 45_000;
 
 type Raw = Record<string, unknown>;
 /** Many of the city's own courses have their ages only in the name, "5–6-vuotiaat" or "(7–10-v.)" */
@@ -99,7 +97,7 @@ export const coursesFrom = (gate: Gate, from: Day): Promise<Courses> =>
     async () => {
       const at = gate.now();
       const days = { from, to: addDays(from, AHEAD) };
-      const { rows, cut: missing, failed } = await allPages(gate, SERVICES.helsinki, { event_type: "Course", keyword: "yso:p4354", super_event: "none", include: "location", sort: "-start_time" }, days, Date.now() + WAIT, courseOf, MOST_PAGES);
+      const { rows, cut: missing, failed } = await allPages(gate, SERVICES.helsinki, { event_type: "Course", keyword: "yso:p4354", super_event: "none", include: "location", sort: "-start_time" }, days, courseOf, MOST_PAGES);
       const courses = new Map<string, Course>();
       const odd = rows.filter((r) => r === "odd").length;
       for (const course of rows) if (typeof course === "object") courses.set(course.id, course);

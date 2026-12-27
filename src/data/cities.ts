@@ -20,11 +20,9 @@ interface Api extends Service {
   searches: Record<string, string>[];
   /** Only the copies of Espoo's events that it holds */
   copies?: true;
-  wait?: number;
 }
-const BYTES = 6_000_000;
-/** For all pages of one city together */
-const WAIT = 40_000;
+/** For one page. After it there's still time to ask another service instead */
+const LIMITS = { ms: 25_000, bytes: 6_000_000 };
 export const PAGE = 100;
 export const MOST_PAGES = 4;
 
@@ -52,7 +50,7 @@ export const SERVICES: Record<CityId, Api> = {
 };
 
 /** Helsinki's copies of Espoo's events. Asked for only when Espoo itself fails */
-const COPIES = { ...SERVICES.helsinki, cities: ["Espoo"], copies: true as const, wait: 15_000 } satisfies Api;
+const COPIES = { ...SERVICES.helsinki, cities: ["Espoo"], copies: true as const } satisfies Api;
 
 type Raw = Record<string, unknown>;
 export interface Rows<T> {
@@ -65,7 +63,7 @@ export interface Rows<T> {
 }
 
 /** All events of a search, page after page, each made small at once: whole ones would fill the memory. When a later page fails, what came before stays, and it says so. */
-export async function allPages<T>(gate: Gate, city: Service & { url: string }, what: Record<string, string>, days: Days, end: number, read: (row: unknown) => T, most = MOST_PAGES): Promise<Rows<T>> {
+export async function allPages<T>(gate: Gate, city: Service & { url: string }, what: Record<string, string>, days: Days, read: (row: unknown) => T, most = MOST_PAGES): Promise<Rows<T>> {
   const query = new URLSearchParams({ format: "json", start: days.from, end: days.to, page_size: String(PAGE), ...what });
   const rows: T[] = [];
   let last: unknown;
@@ -79,9 +77,7 @@ export async function allPages<T>(gate: Gate, city: Service & { url: string }, w
   for (let page = 1; page <= most; page++) {
     if (page > 1) query.set("page", String(page));
     try {
-      const left = end - Date.now();
-      if (left <= 0) throw new Tell(`${city.name} was too slow.`);
-      const { body } = await gate.ask(city, `${city.url}?${query}`, { ms: left, bytes: BYTES });
+      const { body } = await gate.ask(city, `${city.url}?${query}`, LIMITS);
       const part = partOf(gate, city, body, days);
       rows.push(...part.rows.map(read));
       last = part.rows.at(-1);
@@ -157,14 +153,13 @@ export class City implements Reader {
   private load = (city: Api, days: Days): Promise<Found> => this.gate.keep(city, `${city.copies ? "copies" : "events"} ${city.id} ${days.from} ${days.to}`, () => this.read(city, days), ({ broken }) => (broken ? AWAY : HOUR));
 
   private async read(city: Api, days: Days): Promise<Found> {
-    const end = Date.now() + (city.wait ?? WAIT);
     const at = this.gate.now();
     const missing: string[] = [];
     let broken = false;
     const rows = new Map<string, Read>();
     let odd = 0;
     const search = async (what: Record<string, string>): Promise<Rows<Read>> => {
-      const found = await this.pages(city, days, what, end);
+      const found = await this.pages(city, days, what);
       if (found.cut) missing.push(found.cut);
       if (found.failed) broken = true;
       for (const row of found.rows) {
@@ -203,9 +198,9 @@ export class City implements Reader {
   }
 
   /** One search. When a later page fails, what came before stays, and it says so. */
-  private pages(city: Api, days: Days, what: Record<string, string>, end: number): Promise<Rows<Read>> {
+  private pages(city: Api, days: Days, what: Record<string, string>): Promise<Rows<Read>> {
     const query = { super_event_type: "none,umbrella", include: "location", sort: "start_time", ...(city.copies ? { data_source: "espoo_le" } : city.id === "helsinki" && { "data_source!": "espoo_le" }), ...what };
-    return allPages(this.gate, city, query, days, end, (row) => readRow(city, row));
+    return allPages(this.gate, city, query, days, (row) => readRow(city, row));
   }
 
   one = async (id: string): Promise<{ at: number; details: Details } | undefined> => {
@@ -215,7 +210,7 @@ export class City implements Reader {
       `event ${id}`,
       async () => {
         const at = this.gate.now();
-        const { status, body } = await this.gate.ask(city, `${city.url}${id}/?format=json&include=location`, { ms: 20_000, bytes: 1_000_000 }, true);
+        const { status, body } = await this.gate.ask(city, `${city.url}${id}/?format=json&include=location`, { ms: 20_000, bytes: 1_000_000 }, { orNone: true, one: true });
         if (status === 404) return { at };
         let raw: Raw | null | undefined;
         try {
@@ -223,7 +218,7 @@ export class City implements Reader {
         } catch {
           // Said below
         }
-        if (raw?.["id"] !== id || !original(wordsOf(raw["name"]))) throw this.gate.failed(city, "answered with something this server doesn't understand");
+        if (raw?.["id"] !== id || !original(wordsOf(raw["name"]))) throw this.gate.failed(city, "answered with something this server doesn't understand", { one: true });
         try {
           return { at, details: detailsOf(raw) };
         } catch {
