@@ -188,7 +188,11 @@ const OFF = (() => {
 })();
 /** "PERUTTU: Lumipaja", which is how all of them say it */
 export const saysOff = (name: Words): boolean => Object.values(name).some((n) => OFF.some((off) => n.search(off) >= 0));
-export const withoutOff = (name: string): string => OFF.reduce((text, off) => text.replace(off, ""), name);
+/** All of them: behind one there can be another */
+export function withoutOff(name: string): string {
+  const less = OFF.reduce((text, off) => text.replace(off, ""), name);
+  return less === name ? name : withoutOff(less);
+}
 export const isOff = (raw: Raw): boolean => ["EventCancelled", "EventPostponed"].includes(String(raw["event_status"])) || saysOff(wordsOf(raw["name"]));
 
 /** With both days when there are two */

@@ -102,9 +102,10 @@ export function pageReader(gate: Gate, it: Source, url: string, read: (body: str
     async one(id) {
       const { at, events } = await all();
       const same = events.filter((e) => e.id === id);
-      const [event] = same;
+      // Several dates can have one page, and only some of them be cancelled
+      const event = same.find((e) => e.out !== "off") ?? same[0];
       if (!event) return undefined;
-      const details = { ...detailsFrom(event, event.why === "keyword" ? it.marked : undefined), when: same.map(sayTimes) };
+      const details = { ...detailsFrom(event, event.why === "keyword" ? it.marked : undefined), when: same.map((e) => `${sayTimes(e)}${e.out === "off" && event.out !== "off" ? " (cancelled)" : ""}`) };
       return { at, details: more ? await more(event, details) : details };
     },
   };

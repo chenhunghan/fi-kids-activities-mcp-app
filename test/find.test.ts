@@ -476,12 +476,20 @@ describe("a cancelled event", () => {
   test.each([
     ["PERUTTU/CANCELLED: Lumipaja"], ["Peruttu / Inställt Lumipaja"], ["PERUTTU Lumipaja"], ["Peruttu! Lumipaja"], ["(Peruttu) Lumipaja"], ["[Peruttu] Lumipaja"], ["Peruttu – Lumipaja"],
     ["Lumipaja PERUTTU"], ["Lumipaja 26.12. PERUTTU"], ["Lumipaja (peruttu)"], ["Lumipaja - peruttu"], ["Lumipaja: Peruttu"], ["Lumipaja / cancelled"], ["Lumipaja PERUTTU/CANCELLED!"],
-    ["Peruttu: Lumipaja (cancelled)"], ["PERUTTU Lumipaja PERUTTU"],
+    ["Peruttu: Lumipaja (cancelled)"], ["PERUTTU Lumipaja PERUTTU"], ["Lumipaja (peruttu) (cancelled)"],
   ])("can be called %s", async (name) => {
     expect(await listed([paja(name)], [{ name: "Lumipaja" }])).toEqual([[], 1]);
   });
   test.each(["Peruttu lumipaja", "Lumipaja ja peruttu joulu", "Lumipaja, joka oli peruttu", "Perutturetki: Lumipaja", "Lumipaja: Peruttu joulu", "Lumipaja EIPERUTTU"])("isn't one that's really called %s", async (name) => {
     expect(await listed([paja(name, { id: "espooevents:real" })], [])).toEqual([["espooevents:real"], 0]);
+  });
+
+  test("one of two dates with the same page: the other one is on, and kids_event says which isn't", async () => {
+    const at = await program(FRIDAY);
+    at.hosts.places.cirko.push(...([["PERUTTU: Sirkuspaja", SATURDAY], ["Sirkuspaja", SUNDAY]] as const).map(([name, day]) => ({ name, day, from: "14:00", slug: "sirkuspaja" })));
+    const found = line(await at.answers.find({}), "Sirkuspaja");
+    const text = await at.answers.event({ id: found.split(" · ").at(-1)! });
+    expect(text).toMatch(/^Sirkuspaja\nWhen: Saturday 26 December 2026, 14:00 \(cancelled\); Sunday 27 December 2026, 14:00\n/);
   });
 
   test("is one on a place's own page and on a museum's too, and kids_event says so", async () => {
