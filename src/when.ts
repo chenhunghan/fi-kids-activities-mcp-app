@@ -12,6 +12,8 @@ export interface Days {
   to: Day;
 }
 export const MOST_DAYS = 31;
+/** Nobody has a programme for later days, and a service may only say that it has an error */
+const MOST_AHEAD = 2 * 365;
 
 const partsOf = (at: number): Record<string, string> => Object.fromEntries(FORMAT.formatToParts(at).map(({ type, value }) => [type, value]));
 
@@ -76,6 +78,7 @@ export function daysAsked({ when, from, to }: AskedDays, now: number): Days {
     const last = to || first;
     if (last < first) throw no("That time ends before it starts.");
     if (last < today) throw no("Those days are over already.");
+    if (daysBetween(today, last) > MOST_AHEAD) throw no("Ask for days within two years.");
     const days = { from: first < today ? today : first, to: last };
     if (daysBetween(days.from, days.to) >= MOST_DAYS) throw no(`Ask for at most ${MOST_DAYS} days at a time.`);
     return days;

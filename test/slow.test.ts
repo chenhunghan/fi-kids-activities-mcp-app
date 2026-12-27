@@ -7,6 +7,7 @@ import { type Answer, NoAnswer, type Send } from "../src/data/send.ts";
 import { Tell } from "../src/tell.ts";
 import { addDays } from "../src/when.ts";
 import { ESPOO, FakeHosts, HELSINKI, type Instead } from "./emulator/hosts.ts";
+import { type Show } from "./emulator/places.ts";
 import { eventIn } from "./emulator/samples.ts";
 import { memory } from "./support/setup.ts";
 
@@ -212,4 +213,14 @@ describe("after a failure", () => {
     expect((await at.all((a) => a.find({ area: "Espoo" })))[0]!.text).toContain("NOT ALL: Espoo's event service didn't answer. It's asked again after 10:23.");
     expect(asked(at, ESPOO)).toBe(0);
   });
+});
+
+test("days that no calendar has aren't asked for", async () => {
+  const at = program();
+  at.hosts.places.church.push({ name: "Perhekerho", day: "2026-12-30", from: "10:00", slug: "perhekerho/1" } satisfies Show);
+  for (const from of ["2029-01-01", "9999-12-31"]) expect((await at.all((a) => a.find({ from })))[0]!.text).toContain("Ask for days within two years. Today is Friday 25 December 2026.");
+  for (const day of ["20290101", "99991231", "00010101", "20240101"]) expect((await at.all((a) => a.event({ id: `vantaasrk:0123456789-${day}` })))[0]!.text).toContain("There's no event");
+  expect(at.heard).toEqual([]);
+  const id = /vantaasrk:\S+/.exec((await at.all((a) => a.find({ from: "2026-12-30", area: "Vantaa" })))[0]!.text)![0];
+  expect((await at.all((a) => a.event({ id })))[0]!.text).toContain("Perhekerho");
 });

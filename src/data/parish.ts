@@ -1,6 +1,6 @@
 /** The church in Vantaa: its events for children and families, most of them weekly clubs and baby cafés. */
 import { Tell } from "../tell.ts";
-import { addDays, type Day, type Days, daysBetween, isDay, sayDay } from "../when.ts";
+import { addDays, dateOf, type Day, type Days, daysBetween, isDay, sayDay } from "../when.ts";
 import type { Event } from "./events.ts";
 import { AWAY, type Gate, HOUR } from "./gate.ts";
 import { CHANGED, detailsFrom, eventOf, LIMITS, linkIn, idOf, partsAt, type Source, textIn, unread, within } from "./page.ts";
@@ -13,6 +13,8 @@ const SITE = "https://kirkkovantaalla.fi";
 const FAMILIES = "filter_pwd_events_target_group[]=1750";
 /** Ten events each: three pages are about nine days */
 const MOST_PAGES = 4;
+/** An id with a day further away is one that somebody made up */
+const NEAR = 400;
 const CLUB = /kerho|kahvila|olkkari|muskari|pyhäkoulu|perhepäivä|vauvatreffit/i;
 
 /** Day, start and end, or day, start, day and end */
@@ -77,7 +79,7 @@ export function parishReader(gate: Gate): Reader {
     // Its day is in the id: that day's list has it
     async one(id) {
       const day = /-(\d{4})(\d\d)(\d\d)$/.exec(id)?.slice(1).join("-") ?? "";
-      if (!isDay(day)) return undefined;
+      if (!isDay(day) || Math.abs(daysBetween(dateOf(gate.now()), day)) > NEAR) return undefined;
       const { at, events } = await find({ from: day, to: day });
       const event = events.find((e) => e.id === id);
       return event && { at, details: detailsFrom(event, IT.marked) };
