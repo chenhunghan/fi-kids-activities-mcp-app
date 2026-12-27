@@ -39,7 +39,7 @@ All five only read, and there won't be more: each one costs an assistant attenti
 - For children: by keyword (`espoo:a1` in Espoo, a set of ten in Helsinki). Otherwise by words in the name or short text, marked with `*`.
 - `age`: out go events whose ages don't fit. Those without ages stay. 0–0, 0–99 and a highest age of 0 count as not given.
 - `free_only`: only what the data calls free. A price of "0 €" for children alone isn't that, and the answer says so.
-- Left out and counted: cancelled events, and Espoo's hobby courses.
+- Left out and counted: cancelled events, and Espoo's hobby courses. One that a source calls cancelled is left out of the others too, when it's surely the same: name, place, and all of its days, and no other time or ages.
 - HAM's and Amos Rex's events have their dates as data, so those that match by words also come in `kids_find`. Posts of the other venues never do: the server doesn't read dates out of a text.
 - Museot.fi's page for families is a source too, with days and without times. It has Taidehalli's workshops, so Taidehalli's own pages aren't read.
 - The museums' sources don't say in which district they are. When one is given they aren't asked, and the answer says so.

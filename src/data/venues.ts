@@ -6,7 +6,7 @@
 import { Tell } from "../tell.ts";
 import { cut, plain, quote } from "../text.ts";
 import { type Day, isDay, withYear } from "../when.ts";
-import { type Event, isAbout, sayTimes } from "./events.ts";
+import { type Event, isAbout, sayTimes, saysOff } from "./events.ts";
 import { AWAY, type Gate, HOUR, type Service } from "./gate.ts";
 import { overOf } from "./page.ts";
 import type { Reader } from "./reader.ts";
@@ -178,6 +178,7 @@ export function venueReader(venues: Venues, name: (typeof WITH_DATES)[number]): 
             paid: false,
             why: "words",
             link: post.link,
+            ...(saysOff({ fi: post.title }) && { out: "off" as const }),
           }),
         ),
       );
@@ -188,7 +189,7 @@ export function venueReader(venues: Venues, name: (typeof WITH_DATES)[number]): 
       const post = posts.find((p) => p.id === wanted);
       if (!post) return undefined;
       const when = (post.dates ?? []).map((d) => (d.times ? `${withYear(d.day)}, ${quote(d.times, 60)}` : sayTimes(d)));
-      return { at, details: { name: { fi: post.title }, off: false, when, series: false, where: `${name}, Helsinki`, prices: [], free: false, paid: false, about: post.text, link: post.link } };
+      return { at, details: { name: { fi: post.title }, off: saysOff({ fi: post.title }), when, series: false, where: `${name}, Helsinki`, prices: [], free: false, paid: false, about: post.text, link: post.link } };
     },
   };
 }

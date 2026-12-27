@@ -174,7 +174,10 @@ export function timesOf(raw: Raw): Times | undefined {
 }
 
 const OFF = /^\W*(?:peru(?:ttu|utettu|utunut)|cancell?ed|inställ[dt])(?!\p{L})/iu;
-export const isOff = (raw: Raw): boolean => ["EventCancelled", "EventPostponed"].includes(String(raw["event_status"])) || Object.values(wordsOf(raw["name"])).some((n) => OFF.test(n));
+/** "PERUTTU: Lumipaja", which is how all of them say it */
+export const saysOff = (name: Words): boolean => Object.values(name).some((n) => OFF.test(n));
+export const withoutOff = (name: string): string => name.replace(OFF, "");
+export const isOff = (raw: Raw): boolean => ["EventCancelled", "EventPostponed"].includes(String(raw["event_status"])) || saysOff(wordsOf(raw["name"]));
 
 /** With both days when there are two */
 export function sayTimes({ day, time, lastDay, until }: Times): string {

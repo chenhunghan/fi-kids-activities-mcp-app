@@ -425,6 +425,57 @@ describe("one event or two", () => {
   });
 });
 
+describe("a cancelled event", () => {
+  type Made = Partial<Parameters<typeof eventIn>[1]>;
+  const paja = (name: string, more: Made = {}, place = "KEKSI Espoon kaupunginmuseo") => eventIn("espoo", { name, day: SATURDAY, from: "12:00", to: "13:00", ...more, more: where(place, "Espoo") });
+  /** Its lines and how many are counted as cancelled, with the city's entries and Museot.fi's */
+  const listed = async (city: ReturnType<typeof eventIn>[], museums: { name: string; days?: string; museum?: string }[], ask: object = {}) => {
+    const at = await program(FRIDAY);
+    at.hosts.cities.espoo = [paja("Vesileikit"), ...city];
+    at.hosts.museums.push(...museums.map((m, i) => ({ id: 801 + i, museum: "Espoon kaupunginmuseo, KEKSI", text: "x", days: "26.12.2026", ...m })));
+    const text = await at.answers.find({ area: "Espoo", ...ask });
+    return [lines(text).filter((l) => /lumipaja/i.test(l)).map((l) => l.split(" · ").at(-1)), Number(/(\d+) cancelled/.exec(text)?.[1] ?? 0)];
+  };
+
+  test("is left out and counted once, also where another source still has it", async () => {
+    for (const off of [paja("PERUTTU: Lumipaja"), paja("Peruttu - Lumipaja!", { status: "EventCancelled" }), paja("Lumipaja", { status: "EventCancelled" }), paja("Lumipaja", { status: "EventPostponed" })]) {
+      expect(await listed([off], [{ name: "Lumipaja" }])).toEqual([[], 1]);
+    }
+    // The other way round, and in both
+    expect(await listed([paja("Lumipaja")], [{ name: "PERUTTU: Lumipaja" }])).toEqual([[], 1]);
+    expect(await listed([paja("PERUTTU: Lumipaja")], [{ name: "PERUTTU Lumipaja" }])).toEqual([[], 1]);
+    // The whole time of an exhibition
+    expect(await listed([paja("PERUTTU: Lumipaja", { lastDay: "2027-01-10" })], [{ name: "Lumipaja", days: "26.12.2026 - 3.1.2027" }])).toEqual([[], 1]);
+  });
+
+  test.each<[string, ReturnType<typeof eventIn>[], { name: string; days?: string; museum?: string }[], string[]]>([
+    ["the other days of one that's open for longer", [paja("PERUTTU: Lumipaja")], [{ name: "Lumipaja", days: "26.12.2026 - 27.12.2026" }], ["museot:801"]],
+    ["the same, of one that's cancelled without saying so in its name", [paja("Lumipaja", { status: "EventCancelled" })], [{ name: "Lumipaja", days: "26.12.2026 - 27.12.2026" }], ["museot:801"]],
+    ["another day", [paja("PERUTTU: Lumipaja", { day: "2026-12-25" })], [{ name: "Lumipaja" }], ["museot:801"]],
+    ["one at another museum", [paja("PERUTTU: Lumipaja")], [{ name: "Lumipaja", museum: "Suomen kello- ja korumuseo Kruunu" }], ["museot:801"]],
+    ["one that says no place", [paja("PERUTTU: Lumipaja", {}, "")], [{ name: "Lumipaja" }], ["museot:801"]],
+    ["one that's called something else", [paja("PERUTTU: Lumipaja")], [{ name: "Iso lumipaja" }, { name: "Lumipaja vauvoille" }], ["museot:801", "museot:802"]],
+    ["the same one at another time", [paja("PERUTTU: Lumipaja"), paja("Lumipaja", { id: "espooevents:later", from: "14:00", to: "15:00" })], [{ name: "Lumipaja" }], ["espooevents:later"]],
+    ["the same one for other ages", [paja("PERUTTU: Lumipaja", { ages: [3, 6] }), paja("Lumipaja", { id: "espooevents:big", ages: [7, 12] })], [], ["espooevents:big"]],
+    ["one that the same city has again", [paja("PERUTTU: Lumipaja"), paja("Lumipaja", { id: "espooevents:again" })], [{ name: "Lumipaja" }], ["espooevents:again"]],
+  ])("takes nothing else with it: %s", async (_, city, museums, stay) => {
+    expect(await listed(city, museums, { from: "2026-12-25", to: SUNDAY })).toEqual([stay, 1]);
+  });
+
+  test("is one on a place's own page and on a museum's too, and kids_event says so", async () => {
+    const at = await program(FRIDAY);
+    at.hosts.places.church.push({ name: "PERUTTU Perhekerho", day: SATURDAY, from: "10:00", slug: "perhekerho/7" }, { name: "Perunapaja", day: SATURDAY, from: "10:00" });
+    at.hosts.posts.ham.push({ id: 511, at: "2026-12-20T10:00:00", slug: "x", title: "PERUTTU: Lasten savipaja", text: "Lapsille.", dates: [{ day: SATURDAY, from: "10:00" }] });
+    at.hosts.museums.push({ id: 811, name: "Peruttu: Lasten yö", museum: "Suomen Ilmailumuseo", text: "x", days: "26.12.2026" });
+    const text = await at.answers.find({});
+    expect(text).not.toMatch(/PERUTTU/i);
+    expect(line(text, "Perunapaja")).not.toBe("");
+    expect(text).toContain("Left out: 1 hobby course, 4 cancelled.");
+    const church = (await at.readers.find((r) => r.prefixes[0] === "vantaasrk")!.find({ from: SATURDAY, to: SUNDAY })).events.find((e) => e.out === "off")!;
+    for (const id of [church.id, "ham:511", "museot:811"]) expect(await at.answers.event({ id })).toMatch(/^CANCELLED or postponed\.\nPERUTTU/i);
+  });
+});
+
 describe("times as the source gives them", () => {
   test("what began before these days says since when", async () => {
     const at = await program(FRIDAY);

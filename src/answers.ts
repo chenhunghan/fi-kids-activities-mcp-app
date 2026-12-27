@@ -1,6 +1,6 @@
 /** What each tool finds, and how it's said. */
 import { type Area, areaAsked } from "./areas.ts";
-import { type Event, fits, original, UNPRICED } from "./data/events.ts";
+import { type Event, fits, original, UNPRICED, withoutOff } from "./data/events.ts";
 import type { Found, Reader } from "./data/reader.ts";
 import { readerOf, type Sources } from "./data/readers.ts";
 import { CHARACTERS, count, isIn, LINES, type Maybe, NAME, REASON, sayAges, sayPrice, unplaced, whyOf } from "./say.ts";
@@ -30,11 +30,11 @@ const FIRST_WORDS = 120;
 
 /** Every event of one source is compared with those of the others, and for a month that's a million times */
 const plainNames = new WeakMap<Event, string>();
-/** For comparing names: without its signs, and without a date at its end */
+/** For comparing names: without its signs, without "PERUTTU" before it, and without a date at its end */
 const plainName = (e: Event): string => {
   const known = plainNames.get(e);
   if (known !== undefined) return known;
-  const name = (original(e.name) ?? "")
+  const name = withoutOff(original(e.name) ?? "")
     .toLowerCase()
     .replace(/\s*(?:\p{L}{2}\s*)?\d{1,2}\.\s?\d{1,2}\.(?:\d{4})?\s*$/u, "")
     .replace(/[^\p{L}\p{N}]/gu, "");
@@ -243,10 +243,18 @@ function samePlace(a: Event, b: Event): boolean | undefined {
 }
 /** Another source's entry of the same event: nothing that a parent could choose by tells them apart. It may lack the time or the ages. */
 function isSame(first: Event, e: Event): boolean {
+  if (isOff(first) !== isOff(e)) return false;
   if (first.city !== e.city || plainName(first) !== plainName(e) || first.day > lastDayOf(e) || lastDayOf(first) < e.day) return false;
   if (first.ages && e.ages && sayAges(first.ages) !== sayAges(e.ages)) return false;
   if (e.time && first.time !== e.time) return false;
   return samePlace(first, e) ?? e.time !== undefined;
+}
+const isOff = (e: Event): boolean => e.out === "off";
+/** What one source says is cancelled can still be on in another one. Only an entry that's surely about the same: all of its days, the same place, and no other time or ages */
+function isCalledOff(off: Event, e: Event): boolean {
+  if (off.city !== e.city || plainName(off) !== plainName(e) || e.day < off.day || lastDayOf(e) > lastDayOf(off)) return false;
+  if (off.ages && e.ages && sayAges(off.ages) !== sayAges(e.ages)) return false;
+  return (!off.time || !e.time || off.time === e.time) && samePlace(off, e) === true;
 }
 /** The same event comes once, also when two sources have it, or one of them twice. The first one stays. */
 function merged(lists: Event[][]): Event[] {
@@ -257,7 +265,7 @@ function merged(lists: Event[][]): Event[] {
     const before = [...kept];
     for (const e of list) {
       const name = plainName(e);
-      const start = `${e.placeId || e.place}|${e.day} ${e.time}|${name}|${e.ages && sayAges(e.ages)}`;
+      const start = `${e.placeId || e.place}|${e.day} ${e.time}|${name}|${e.ages && sayAges(e.ages)}|${isOff(e)}`;
       // An entry with several days has one id for all of them
       const one = `${e.id} ${e.day} ${e.time}`;
       if (ids.has(one) || starts.has(start)) continue;
@@ -267,7 +275,9 @@ function merged(lists: Event[][]): Event[] {
       kept.push(e);
     }
   }
-  return kept;
+  // A source that has it once more, and not as cancelled, knows better
+  const off = lists.flatMap((list) => list.filter((e) => isOff(e) && !list.some((o) => !isOff(o) && isCalledOff(e, o))));
+  return kept.filter((e) => isOff(e) || !off.some((o) => isCalledOff(o, e)));
 }
 
 function rest(e: Event): string {

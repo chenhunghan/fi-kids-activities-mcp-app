@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import type { CityName } from "../areas.ts";
 import { cut, plain } from "../text.ts";
 import { addDays, type Day, type Days, isDay, momentAt } from "../when.ts";
-import { type Details, type Event, isAbout, original, sayTimes, type Words } from "./events.ts";
+import { type Details, type Event, isAbout, original, sayTimes, saysOff, type Words } from "./events.ts";
 import { type Gate, HOUR, type Service } from "./gate.ts";
 import type { Found, Reader } from "./reader.ts";
 
@@ -59,12 +59,13 @@ export function eventOf({ time, until, short, lastDay = undefined, ages, regular
     ...(over !== undefined && { over }),
     ...(ages && { ages }),
     ...(regular && { regular: true as const }),
+    ...(saysOff(e.name) && { out: "off" as const }),
   };
 }
 export const detailsFrom = (event: Event, marked: string | undefined): Details => {
-  const { name, short, place, city, link, ages, prices, free, paid, series } = event;
+  const { name, short, place, city, link, ages, prices, free, paid, series, out } = event;
   const about = original(short);
-  return { name, off: false, when: [sayTimes(event)], series, where: `${place}, ${city}`, prices: prices.map((price) => ({ price })), free, paid, ...(ages && { ages }), ...(marked && { marked }), ...(about && { about }), ...(link && { link }) };
+  return { name, off: out === "off", when: [sayTimes(event)], series, where: `${place}, ${city}`, prices: prices.map((price) => ({ price })), free, paid, ...(ages && { ages }), ...(marked && { marked }), ...(about && { about }), ...(link && { link }) };
 };
 
 export interface Source extends Service {
