@@ -3,7 +3,7 @@ import { areaAsked } from "./areas.ts";
 import type { Course, Courses } from "./data/courses.ts";
 import { type Event, fits, original } from "./data/events.ts";
 import { readerOf, type Sources } from "./data/readers.ts";
-import { CHARACTERS, isIn, LINES, type Maybe, NAME, sayAges, sayPrice, unplaced, whyOf } from "./say.ts";
+import { CHARACTERS, isIn, LINES, type Maybe, NAME, REASON, sayAges, sayPrice, unplaced, whyOf } from "./say.ts";
 import { Tell } from "./tell.ts";
 import { cut } from "./text.ts";
 import { addDays, clock, dateOf, type Day, daysBetween, isDay, sayDay, withYear } from "./when.ts";
@@ -104,7 +104,7 @@ export async function hobbies({ courses: coursesFrom, readers }: Pick<Sources, "
   const where = area?.district ? `${area.district} in Helsinki` : (area?.city ?? "Helsinki and Espoo");
   return [
     `Hobbies and courses for children, ${startsFrom ? "beginning" : "running or beginning"} from ${withYear(from)}, ${where}. Found ${found}. Whether there's room isn't known: ask the organiser.`,
-    missing.length > 0 && `NOT ALL: ${missing.map((m) => cut(m, 300)).join(" ")}`,
+    missing.length > 0 && `NOT ALL: ${missing.map((m) => cut(m, REASON)).join(" ")}`,
     lines.length ? `${seasons.length ? `A line is a whole season${others && `, unless it says ${others}`}. Its weekday is in its name, or that of its first day. ` : ""}No ages on a line: the data gives none.` : `Nothing in the data for this.${age !== undefined || words.length || asked.freeOnly ? " Try without the age, the words or free only: words are looked for as they're written, and Finnish finds the most." : ""}`,
     "",
     ...pages[page - 1]!.map((l) => `- ${l.text}`),

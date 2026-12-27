@@ -11,6 +11,8 @@ export const LINES = 20;
 /** A page of long lines has fewer of them */
 export const CHARACTERS = 4_000;
 export const NAME = 90;
+/** Why something is missing. Its end says when to ask again */
+export const REASON = 500;
 const PRICE = 60;
 
 export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;

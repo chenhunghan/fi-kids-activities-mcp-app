@@ -125,6 +125,21 @@ describe("no question lasts longer than 45 seconds", () => {
   });
 });
 
+test("why something is missing is told to its end", async () => {
+  const at = program();
+  at.kept.allow = () => {
+    throw new Tell(`${"What a long reason. ".repeat(12)}Ask again after 11:21.`);
+  };
+  const first = at.kept.allow;
+  for (const run of [(a: Answers) => a.find({ area: "Kallio" }), (a: Answers) => a.hobbies({ area: "Helsinki" })]) {
+    let left = 1;
+    at.kept.allow = (...limits) => (left-- > 0 ? { ok: true } : first(...limits));
+    at.hosts.cities.helsinki.push(...Array.from({ length: 101 }, (_, i) => eventIn("helsinki", { name: `Kerho ${i}`, day: "2027-01-15", from: "17:00", to: "18:00", more: { type_id: "Course" } })));
+    const [one] = await at.all(run);
+    expect(one!.text.split("\n")[1]).toMatch(/^NOT ALL: Only .*Ask again after 11:21\./);
+  }
+});
+
 describe("answers that are waited for at once", () => {
   test("are six for one question: one that never comes holds up nobody else's", async () => {
     const one = program({ after: () => SECOND });

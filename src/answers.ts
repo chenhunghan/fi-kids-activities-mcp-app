@@ -3,7 +3,7 @@ import { type Area, areaAsked } from "./areas.ts";
 import { type Event, fits, original, UNPRICED } from "./data/events.ts";
 import type { Found, Reader } from "./data/reader.ts";
 import { readerOf, type Sources } from "./data/readers.ts";
-import { CHARACTERS, count, isIn, LINES, type Maybe, NAME, sayAges, sayPrice, unplaced, whyOf } from "./say.ts";
+import { CHARACTERS, count, isIn, LINES, type Maybe, NAME, REASON, sayAges, sayPrice, unplaced, whyOf } from "./say.ts";
 import { MOST_TEXT, type News, type Post, type VenueName, VENUES, type When } from "./data/venues.ts";
 import { type AskedHobbies, hobbies } from "./hobbies.ts";
 import { type AskedPlaces, places } from "./places.ts";
@@ -88,7 +88,7 @@ export class Answers {
 
     const where = area?.district ? `${area.district} in Helsinki` : (area?.city ?? "Helsinki, Espoo and Vantaa");
     const head = [`For children, ${saySpan(days)}, ${where}. Found ${[`${dated} on ${days.from === days.to ? "this day" : "these days"}`, regular && count(regular, "regular session"), long && `${long} that ${long === 1 ? "runs" : "run"} for longer`].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1")}.`];
-    if (missing.length) head.push(`NOT ALL: ${missing.map((m) => cut(m, 300)).join(" ")}`);
+    if (missing.length) head.push(`NOT ALL: ${missing.map((m) => cut(m, REASON)).join(" ")}`);
     if (found.length) {
       const none = "No ages on a line: the data gives none";
       head.push([age === undefined ? `${none}.` : `Age ${age}: ${all.length - byAge.length} left out whose ages don't fit. ${none}, so check whether it suits.`, found.some((e) => e.why === "words") && "* found by words in its text, not by a children's keyword.", asked.freeOnly && FREE].filter(Boolean).join(" "));
